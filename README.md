@@ -18,5 +18,5 @@ Programul nu are semnătură digitală, deci Windows poate afișa un avertisment
 - `src/` – programul (C#, .NET Framework 4.8); `teste/` – testele instalării
 - O versiune nouă se publică prin eticheta git `vX.Y.Z`
 
-Nu conține fișiere din GTA sau SA-MP. Licența SA-MP nu permite redistribuirea, de aceea instalatorul lui se descarcă de la [gta-multiplayer.cz](https://www.gta-multiplayer.cz) și se verifică prin SHA-256. Licențele componentelor sunt în `licente/`; sursele GPL-3.0:
+Nu conține fișiere din GTA sau SA-MP. Licența SA-MP nu permite redistribuirea, de aceea instalatorul lui se descarcă de la [gta-multiplayer.cz](https://www.gta-multiplayer.cz) și se verifică prin SHA-256. Licențele componentelor sunt în `licente/`; sursele GPL-3.0 ale modurilor incluse până la v0.1.4:
 [WidescreenFixesPack](https://github.com/ThirteenAG/WidescreenFixesPack), [Project2DFX](https://github.com/ThirteenAG/III.VC.SA.IV.Project2DFX).

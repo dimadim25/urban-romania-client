@@ -22,13 +22,13 @@ Ok("low instalat", File.Exists(P("cef.asi")) && File.Exists(P("cef/libcef.dll"))
 Ok("originalul are copie", File.ReadAllText(P("UrbanRomania/copii/dinput8.dll")) == "al jucatorului");
 var t0 = File.GetLastWriteTimeUtc(P("cef/libcef.dll"));
 await Act(m, "ultra");
-Ok("ultra instalat, interfata neatinsa", File.Exists(P("SALodLights.asi")) && File.Exists(P("neo/neo.txd")) && File.GetLastWriteTimeUtc(P("cef/libcef.dll")) == t0);
+Ok("medium instalat, interfata neatinsa", File.Exists(P("skygfx.asi")) && File.Exists(P("SilentPatchSA.asi")) && !File.Exists(P("SALodLights.asi")) && File.Exists(P("neo/neo.txd")) && File.GetLastWriteTimeUtc(P("cef/libcef.dll")) == t0);
 File.WriteAllText(P("cef.asi"), "stricat"); await Act(m, "ultra");
 Ok("fisier stricat reparat", new FileInfo(P("cef.asi")).Length > 1000 && File.ReadAllText(P("UrbanRomania/copii/dinput8.dll")) == "al jucatorului");
 Scrie("skygfx.ini", "setarea mea"); await Act(m, "ultra");
 Ok("ini-ul jucatorului ramane", File.ReadAllText(P("skygfx.ini")) == "setarea mea");
 await Act(m, "low");
-Ok("inapoi la low", !File.Exists(P("SALodLights.asi")) && !Directory.Exists(P("neo")) && File.Exists(P("scripts/alt.asi")) && !File.Exists(P("scripts/GTASA.WidescreenFix.asi")));
+Ok("inapoi la low", !File.Exists(P("skygfx.asi")) && !Directory.Exists(P("neo")) && File.Exists(P("scripts/alt.asi")));
 
 // Un proces tine deschis un fisier al interfetei, ca in primul raport de pe Windows
 var inainte = Poza();
@@ -44,6 +44,17 @@ try { await Act(m, "ultra"); Ok("revenire", false); }
 catch (Exception e) { Ok("revenire dupa eroare la jumatate (" + e.GetType().Name + ")", Poza() == inainte); }
 Directory.Delete(P("skygfx.asi")); await Act(m, "low");
 Ok("dupa revenire instalarea merge", new FileInfo(P("cef.asi")).Length > 1000);
+
+// Cine avea nivelul Ultra din 0.1.4 scapa la actualizare de modurile care blocau jocul
+await Act(m, "medium");
+var st = JsonSerializer.Deserialize<Stare>(File.ReadAllText(P("UrbanRomania/stare.json")))!;
+st.nivel = "ultra"; st.pachete["ultra"] = "vechi"; st.pachete["medium"] = "vechi";
+foreach (var (c, p) in new[] { ("SALodLights.asi", "ultra"), ("III.VC.SA.LimitAdjuster.asi", "ultra"), ("scripts/GTASA.WidescreenFix.asi", "medium") })
+{ Scrie(c, "mod"); st.fisiere.Add(new FisierInstalat { cale = c, sha256 = Nucleu.Sha256(P(c)), pachet = p }); }
+File.Delete(P("SALodLights.asi"));   // mutat de mana de jucator
+File.WriteAllText(P("UrbanRomania/stare.json"), JsonSerializer.Serialize(st)); await Act(m, "medium");
+Ok("trecere de la ultra 0.1.4", N().AlteModuri().SequenceEqual(new[] { "scripts/alt.asi" }) && File.Exists(P("skygfx.asi")) && N().Stare.pachete.Count == 2);
+await Act(m, "low");
 
 var x = Clona(); x.pachete[1].sha256 = new string('0', 64); await Refuza("hash gresit", x);
 x = Clona(); x.pachete[1].fisiere[0].cale = "../afara.dll"; await Refuza("cale in afara jocului", x);

@@ -92,8 +92,8 @@ namespace UrbanRomania
             cauta = Buton("Alege…", 438, 123, 94, 32, Panou); cauta.Click += (s, e) => Alege();
 
             Eticheta("Grafica", 26, 172, 400, 22, Font, Text1);
-            niveluri = new[] { ("low", "Low – doar interfața"), ("medium", "Medium – lumini, umbre, reflexii"), ("ultra", "Ultra – experimental, pentru calculatoare puternice") }
-                .Select((n, i) => new RadioButton { Tag = n.Item1, Text = n.Item2, Left = 28, Top = 196 + i * 27, Width = 500, Height = 26, Checked = i == 0 }).ToArray();
+            niveluri = new[] { ("low", "Low – doar interfața"), ("medium", "Medium – lumini, umbre, reflexii (recomandat)") }
+                .Select((n, i) => new RadioButton { Tag = n.Item1, Text = n.Item2, Left = 28, Top = 196 + i * 27, Width = 500, Height = 26, Checked = i == 1 }).ToArray();
             Controls.AddRange(niveluri);
 
             stare.SetBounds(28, 288, 504, 84); stare.Multiline = true; stare.ReadOnly = true; stare.TabStop = false; stare.ScrollBars = ScrollBars.Vertical;
@@ -181,6 +181,7 @@ namespace UrbanRomania
             try
             {
                 var n = Creeaza().Stare.nivel;
+                if (n == "ultra") n = "medium";    // nivelul Ultra a existat pana la 0.1.4
                 foreach (var r in niveluri) if ((string)r.Tag == n) r.Checked = true;
                 Spune(n == "" ? "Gata de instalare." : "Instalat, nivel " + n + ". Apasă „Joacă” pentru verificare și pornire.");
             }
@@ -310,7 +311,7 @@ namespace UrbanRomania
         {
             var n = Creeaza();
             // La prima instalare fisierele noastre puse de mana nu sunt inca in stare: le recunoastem dupa nume.
-            var ale = new[] { "cef.asi", "skygfx.asi", "SilentPatchSA.asi", "SALodLights.asi", "III.VC.SA.LimitAdjuster.asi", "scripts/GTASA.WidescreenFix.asi" };
+            var ale = new[] { "cef.asi", "skygfx.asi", "SilentPatchSA.asi" };
             var alte = n.AlteModuri().Where(c => !ale.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
             if ((string)niveluri.First(x => x.Checked).Tag == "low") alte.AddRange(n.AlteModuri().Where(c => c != "cef.asi" && ale.Contains(c, StringComparer.OrdinalIgnoreCase)));
             if (alte.Count == 0) return;

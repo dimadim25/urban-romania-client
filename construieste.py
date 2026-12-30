@@ -33,12 +33,12 @@ pachete = {
                   *din("ual.zip", lambda n: n == "dinput8.dll"),
                   *lic("omp-cef", "cef", "ultimate-asi-loader")],
     "medium": [*din("sp.zip", lambda n: n.startswith("SilentPatchSA.")), *din("skygfx.zip", lambda n: n == S + "skygfx.asi" or n.startswith(S + "neo/"), S),
-               ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()), *din("ws.zip", lambda n: n.startswith("scripts/")),
+               ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()),
                *lic("silentpatch", "skygfx", "gpl-3")],
-    "ultra": [*din("p2.zip")],
 }
 manifest = {"format": 1, "versiune": eticheta, "pachete": [],
-            "niveluri": {"low": ["interfata"], "medium": ["interfata", "medium"], "ultra": ["interfata", "medium", "ultra"]}}
+            # "ultra" ramane numai pentru programele pana la 0.1.4: WidescreenFix, SALodLights si LimitAdjuster inchideau sau blocau jocul
+            "niveluri": {"low": ["interfata"], "medium": ["interfata", "medium"], "ultra": ["interfata", "medium"]}}
 vazute = set()
 for id_, fisiere in pachete.items():
     z = O / f"{id_}.zip"
