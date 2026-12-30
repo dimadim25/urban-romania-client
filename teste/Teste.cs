@@ -30,6 +30,21 @@ Ok("ini-ul jucatorului ramane", File.ReadAllText(P("skygfx.ini")) == "setarea me
 await Act(m, "low");
 Ok("inapoi la low", !File.Exists(P("SALodLights.asi")) && !Directory.Exists(P("neo")) && File.Exists(P("scripts/alt.asi")) && !File.Exists(P("scripts/GTASA.WidescreenFix.asi")));
 
+// Un proces tine deschis un fisier al interfetei, ca in primul raport de pe Windows
+var inainte = Poza();
+using (File.Open(P("cef/chrome_100_percent.pak"), FileMode.Open, FileAccess.Read, FileShare.Read))
+{
+    File.WriteAllText(P("cef.asi"), "stricat"); inainte = Poza();
+    try { await Act(m, "medium"); Ok("fisier blocat refuzat", false); }
+    catch (EroareInstalare e) { Ok("fisier blocat -> " + e.Message, Poza() == inainte); }
+}
+// Eroare la jumatatea copierii: un folder sta in locul unui fisier
+Directory.CreateDirectory(P("skygfx.asi")); 
+try { await Act(m, "ultra"); Ok("revenire", false); }
+catch (Exception e) { Ok("revenire dupa eroare la jumatate (" + e.GetType().Name + ")", Poza() == inainte); }
+Directory.Delete(P("skygfx.asi")); await Act(m, "low");
+Ok("dupa revenire instalarea merge", new FileInfo(P("cef.asi")).Length > 1000);
+
 var x = Clona(); x.pachete[1].sha256 = new string('0', 64); await Refuza("hash gresit", x);
 x = Clona(); x.pachete[1].fisiere[0].cale = "../afara.dll"; await Refuza("cale in afara jocului", x);
 x = Clona(); x.pachete[1].fisiere[0].cale = "C:/Windows/a.dll"; await Refuza("cale absoluta", x);
@@ -39,6 +54,7 @@ x = Clona(); x.pachete[1].marime = 1000; await Refuza("prea mare", x);
 x = Clona(); x.pachete[1].fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
 x = Clona(); x.format = 2; await Refuza("format nou", x);
 
+Scrie("alt.asi", "x"); Ok("alte moduri gasite", string.Join(",", N().AlteModuri().Order()) == "alt.asi,scripts/alt.asi"); File.Delete(P("alt.asi"));
 N().Dezinstaleaza();
 Ok("dezinstalare: folderul este exact ca la inceput", Poza() == initial && !Directory.Exists(P("cef")));
 Directory.Delete(joc, true);

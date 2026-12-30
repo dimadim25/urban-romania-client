@@ -55,6 +55,7 @@ namespace UrbanRomania
 
         readonly string joc, date, copii, caleStare;
         readonly Func<Stare, string> scrieJson;
+        readonly Func<string, Stare> citesteJson;
         readonly string prefixUrl;
         public Stare Stare { get; private set; }
 
@@ -65,6 +66,7 @@ namespace UrbanRomania
             copii = Path.Combine(date, "copii");
             caleStare = Path.Combine(date, "stare.json");
             scrieJson = scrie;
+            citesteJson = citeste;
             prefixUrl = prefix;
             Stare = File.Exists(caleStare) ? citeste(File.ReadAllText(caleStare)) : new Stare();
         }
@@ -83,6 +85,24 @@ namespace UrbanRomania
             using (var s = File.OpenRead(fisier))
             using (var h = SHA256.Create())
                 return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+        }
+
+        // Alte moduri .asi, care nu vin de la noi: utile in jurnal cand jocul se inchide.
+        public List<string> AlteModuri() => new[] { joc, Path.Combine(joc, "scripts") }.Where(Directory.Exists)
+            .SelectMany(d => Directory.GetFiles(d, "*.asi")).Select(f => f.Substring(joc.Length + 1).Replace('\\', '/'))
+            .Where(c => Stare.fisiere.All(f => !f.cale.Equals(c, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        // Data din antetul PE; pentru SA-MP 0.3.7 R3-1 este 0x5C0B4243 (aceeasi verificare ca in omp-cef).
+        public const uint SampR3 = 0x5C0B4243;
+        public static uint DataPe(string fisier)
+        {
+            using (var b = new BinaryReader(File.OpenRead(fisier)))
+            {
+                b.BaseStream.Position = 0x3C;
+                var pe = b.ReadInt32();
+                b.BaseStream.Position = pe + 8;
+                return b.ReadUInt32();
+            }
         }
 
         void Salveaza()
@@ -147,17 +167,75 @@ namespace UrbanRomania
 
                 ct.ThrowIfCancellationRequested();
                 progres("Instalez…", 92);
-                foreach (var id in Stare.pachete.Keys.Where(id => dorite.All(p => p.id != id)).ToList()) Scoate(id, null);
-                foreach (var p in lipsa)
+                var deScos = Stare.fisiere.Select(f => f.pachet).Distinct().Where(id => dorite.All(p => p.id != id)).ToList();
+                var atinse = Stare.fisiere.Where(f => deScos.Contains(f.pachet) || lipsa.Any(p => p.id == f.pachet)).Select(f => f.cale)
+                    .Concat(lipsa.SelectMany(p => p.fisiere).Select(f => f.cale)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                CuRevenire(atinse, Path.Combine(temp, "inapoi"), () =>
                 {
-                    Scoate(p.id, new HashSet<string>(p.fisiere.Select(f => f.cale), StringComparer.OrdinalIgnoreCase));
-                    Pune(p, Path.Combine(temp, p.id));
-                }
-                Stare.nivel = nivel;
-                Salveaza();
+                    foreach (var id in deScos) Scoate(id, null);
+                    foreach (var p in lipsa)
+                    {
+                        Scoate(p.id, new HashSet<string>(p.fisiere.Select(f => f.cale), StringComparer.OrdinalIgnoreCase));
+                        Pune(p, Path.Combine(temp, p.id));
+                    }
+                    Stare.nivel = nivel;
+                    Salveaza();
+                });
                 progres("Totul este la zi.", 100);
             }
             finally { try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch (IOException) { } }
+        }
+
+        // Un fisier poate fi tinut cateva momente de antivirus; reincercam inainte sa renuntam.
+        static void Incearca(string cale, Action a)
+        {
+            for (var i = 0; ; i++)
+                try { a(); return; }
+                catch (IOException e) when (!(e is FileNotFoundException) && !(e is DirectoryNotFoundException))
+                {
+                    if (i == 5) throw new EroareInstalare("Fișierul " + cale + " nu poate fi schimbat. Închide jocul și SA-MP, apoi încearcă din nou. (" + e.Message + ")");
+                    Thread.Sleep(400);
+                }
+        }
+
+        void VerificaBlocate(IEnumerable<string> cai)
+        {
+            foreach (var cale in cai)
+            {
+                var c = CaleSigura(joc, cale);
+                if (File.Exists(c)) Incearca(cale, () => { using (File.Open(c, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } });
+            }
+        }
+
+        // Ori se fac toate schimbarile, ori jocul ramane exact cum era.
+        void CuRevenire(List<string> atinse, string inapoi, Action schimbari)
+        {
+            VerificaBlocate(atinse);
+            var stareVeche = scrieJson(Stare);
+            var zone = new[] { (joc, Path.Combine(inapoi, "joc")), (copii, Path.Combine(inapoi, "copii")) };
+            foreach (var (de, la) in zone)
+                foreach (var cale in atinse)
+                {
+                    var c = CaleSigura(de, cale);
+                    if (!File.Exists(c)) continue;
+                    var k = CaleSigura(la, cale);
+                    Directory.CreateDirectory(Path.GetDirectoryName(k)!);
+                    File.Copy(c, k);
+                }
+            try { schimbari(); }
+            catch
+            {
+                foreach (var (de, la) in zone)
+                    foreach (var cale in atinse)
+                    {
+                        var c = CaleSigura(de, cale); var k = CaleSigura(la, cale);
+                        if (File.Exists(k)) { Directory.CreateDirectory(Path.GetDirectoryName(c)!); Incearca(cale, () => File.Copy(k, c, true)); }
+                        else if (File.Exists(c)) { Incearca(cale, () => File.Delete(c)); StergeGoale(Path.GetDirectoryName(c)!); }
+                    }
+                Stare = citesteJson(stareVeche);
+                Salveaza();
+                throw;
+            }
         }
 
         async Task Descarca(Pachet p, string tinta, HttpClient http, Action<long> citit, CancellationToken ct)
@@ -202,7 +280,7 @@ namespace UrbanRomania
                 var c = CaleSigura(joc, f.cale);
                 var vechi = Stare.fisiere.FirstOrDefault(x => x.cale.Equals(f.cale, StringComparison.OrdinalIgnoreCase));
                 bool copie = vechi != null && vechi.copie;
-                if (vechi == null && File.Exists(c))
+                if (vechi == null && File.Exists(c) && Sha256(c) != f.sha256)
                 {
                     var k = CaleSigura(copii, f.cale);
                     Directory.CreateDirectory(Path.GetDirectoryName(k)!);
@@ -214,7 +292,7 @@ namespace UrbanRomania
                 Stare.fisiere.Add(new FisierInstalat { cale = f.cale, sha256 = f.sha256, pachet = p.id, copie = copie });
                 Salveaza();
                 Directory.CreateDirectory(Path.GetDirectoryName(c)!);
-                File.Copy(Path.Combine(sursa, f.cale.Replace('/', Path.DirectorySeparatorChar)), c, true);
+                Incearca(f.cale, () => File.Copy(Path.Combine(sursa, f.cale.Replace('/', Path.DirectorySeparatorChar)), c, true));
             }
             Stare.pachete[p.id] = p.sha256;
             Salveaza();
@@ -229,7 +307,7 @@ namespace UrbanRomania
             {
                 if (pastreaza != null && pastreaza.Contains(f.cale)) continue;
                 var c = CaleSigura(joc, f.cale);
-                if (File.Exists(c)) File.Delete(c);
+                if (File.Exists(c)) Incearca(f.cale, () => File.Delete(c));
                 var k = CaleSigura(copii, f.cale);
                 if (f.copie && File.Exists(k)) { Directory.CreateDirectory(Path.GetDirectoryName(c)!); File.Move(k, c); }
                 Stare.fisiere.Remove(f);
@@ -249,6 +327,7 @@ namespace UrbanRomania
 
         public void Dezinstaleaza()
         {
+            VerificaBlocate(Stare.fisiere.Select(f => f.cale));
             foreach (var id in Stare.fisiere.Select(f => f.pachet).Distinct().ToList()) Scoate(id, null);
             Stare = new Stare();
             if (Directory.Exists(date)) Directory.Delete(date, true);
