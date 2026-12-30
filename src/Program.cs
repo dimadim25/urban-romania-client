@@ -305,9 +305,26 @@ namespace UrbanRomania
             if (!InchideJocul()) throw new EroareInstalare("Închide SA-MP, apoi apasă din nou „Instalează”.");
         }
 
+        // Un mod strain (sampvoice.asi, CLEO, alt HUD) este cauza cea mai simpla de exclus cand jocul se inchide.
+        void IntreabaAlteModuri()
+        {
+            var n = Creeaza();
+            // La prima instalare fisierele noastre puse de mana nu sunt inca in stare: le recunoastem dupa nume.
+            var ale = new[] { "cef.asi", "skygfx.asi", "SilentPatchSA.asi", "SALodLights.asi", "III.VC.SA.LimitAdjuster.asi", "scripts/GTASA.WidescreenFix.asi" };
+            var alte = n.AlteModuri().Where(c => !ale.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
+            if ((string)niveluri.First(x => x.Checked).Tag == "low") alte.AddRange(n.AlteModuri().Where(c => c != "cef.asi" && ale.Contains(c, StringComparer.OrdinalIgnoreCase)));
+            if (alte.Count == 0) return;
+            if (MessageBox.Show(this, "În folderul jocului sunt și alte moduri:\n\n" + string.Join("\n", alte.Take(12)) + (alte.Count > 12 ? "\n…" : "")
+                + "\n\nPot face jocul să se închidă. Le dau deoparte?\nNu le șterg: „Dezinstalează” le pune la loc.", "Urban România RP", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            n.DaDeoparte(alte);
+            Jurnal.Scrie("Date deoparte: " + string.Join(", ", alte));
+        }
+
+        async Task PuneTotCurat() { await AsiguraSamp(); IntreabaAlteModuri(); await Actualizeaza(); }
+
         async Task PuneTot() { await AsiguraSamp(); await Actualizeaza(); }
 
-        Task Instaleaza() => Executa(PuneTot);
+        Task Instaleaza() => Executa(PuneTotCurat);
 
         async Task Joaca()
         {
@@ -315,8 +332,18 @@ namespace UrbanRomania
             var samp = Path.Combine(folder.Text, "samp.exe");
             if (!VerificaSamp() && MessageBox.Show(this, "SA-MP nu este 0.3.7 R3, iar jocul se poate închide. Pornesc totuși?", "Urban România RP", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             if (!File.Exists(samp)) { Spune("Nu găsesc samp.exe. Instalează SA-MP 0.3.7 R3 în folderul jocului."); return; }
+            var pornit = DateTime.Now;
             Process.Start(new ProcessStartInfo(samp) { WorkingDirectory = folder.Text, UseShellExecute = true });
-            Close();
+            Spune("Joc plăcut! Lasă fereastra deschisă: dacă jocul se închide singur, scriu aici cauza.");
+            WindowState = FormWindowState.Minimized;
+            joaca.Enabled = false;
+            string? cauza = null;
+            try { cauza = await Supraveghere.Urmareste(folder.Text, pornit, () => IsDisposed || lucreaza); }
+            finally { if (!IsDisposed && !lucreaza) joaca.Enabled = true; }
+            if (cauza == null || IsDisposed) return;
+            WindowState = FormWindowState.Normal;
+            Activate();
+            Spune(cauza + "\r\nFă o poză la acest mesaj. Raportul complet este pe Desktop: UrbanRomania-raport.txt");
         }
 
         async Task Scoate()

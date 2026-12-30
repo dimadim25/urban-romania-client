@@ -44,6 +44,7 @@ namespace UrbanRomania
         public string nivel { get; set; } = "";
         public Dictionary<string, string> pachete { get; set; } = new Dictionary<string, string>();
         public List<FisierInstalat> fisiere { get; set; } = new List<FisierInstalat>();
+        public List<string> oprite { get; set; } = new List<string>();     // moduri straine mutate in UrbanRomania\oprite
     }
 
     public class EroareInstalare : Exception { public EroareInstalare(string m) : base(m) { } }
@@ -91,6 +92,20 @@ namespace UrbanRomania
         public List<string> AlteModuri() => new[] { joc, Path.Combine(joc, "scripts") }.Where(Directory.Exists)
             .SelectMany(d => Directory.GetFiles(d, "*.asi")).Select(f => f.Substring(joc.Length + 1).Replace('\\', '/'))
             .Where(c => Stare.fisiere.All(f => !f.cale.Equals(c, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        // Muta modurile straine deoparte; Dezinstaleaza le pune la loc.
+        public void DaDeoparte(List<string> cai)
+        {
+            VerificaBlocate(cai);
+            foreach (var cale in cai)
+            {
+                var de = CaleSigura(joc, cale); var la = CaleSigura(Path.Combine(date, "oprite"), cale);
+                Directory.CreateDirectory(Path.GetDirectoryName(la)!);
+                if (File.Exists(la)) la += "." + DateTime.Now.Ticks;
+                else { Stare.oprite.Add(cale); Salveaza(); }
+                Incearca(cale, () => File.Move(de, la));
+            }
+        }
 
         // Data din antetul PE; pentru SA-MP 0.3.7 R3-1 este 0x5C0B4243 (aceeasi verificare ca in omp-cef).
         public const uint SampR3 = 0x5C0B4243;
@@ -336,6 +351,13 @@ namespace UrbanRomania
         {
             VerificaBlocate(Stare.fisiere.Select(f => f.cale));
             foreach (var id in Stare.fisiere.Select(f => f.pachet).Distinct().ToList()) Scoate(id, null);
+            foreach (var cale in Stare.oprite)
+            {
+                var de = CaleSigura(Path.Combine(date, "oprite"), cale); var la = CaleSigura(joc, cale);
+                if (!File.Exists(de) || File.Exists(la)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(la)!);
+                File.Move(de, la);
+            }
             Stare = new Stare();
             if (Directory.Exists(date)) Directory.Delete(date, true);
         }

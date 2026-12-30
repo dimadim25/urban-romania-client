@@ -54,7 +54,8 @@ x = Clona(); x.pachete[1].marime = 1000; await Refuza("prea mare", x);
 x = Clona(); x.pachete[1].fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
 x = Clona(); x.format = 2; await Refuza("format nou", x);
 
-Scrie("alt.asi", "x"); Ok("alte moduri gasite", string.Join(",", N().AlteModuri().Order()) == "alt.asi,scripts/alt.asi"); File.Delete(P("alt.asi"));
+Scrie("alt.asi", "x"); Ok("alte moduri gasite", string.Join(",", N().AlteModuri().Order()) == "alt.asi,scripts/alt.asi"); N().DaDeoparte(new() { "alt.asi", "scripts/alt.asi" });
+Ok("moduri date deoparte", N().AlteModuri().Count == 0 && File.Exists(P("UrbanRomania/oprite/scripts/alt.asi"))); File.Delete(P("UrbanRomania/oprite/alt.asi"));
 // Instalatorul SA-MP: descarcare reala, cu aceeasi suma ca in Program.cs
 var sursa = File.ReadAllText(args[0]);
 string Const(string n) => System.Text.RegularExpressions.Regex.Match(sursa, n + " = \"?([^\";]+)").Groups[1].Value;

@@ -1,0 +1,44 @@
+# Compileaza client.dll din sursa oficiala omp-cef, pe un commit fixat, inainte sa apara 1.4.3.
+# Contine reparatia pentru jocul care se inchide la pornire: https://github.com/aurora-mp/omp-cef/issues/68
+# Porneste la o eticheta cef-*; publica o versiune "prerelease", din care pachetul nostru ia client.dll cu SHA-256 fixat.
+name: Client omp-cef
+on:
+  push:
+    tags: ['cef-*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      SURSA: 94f50e6c404115775054ad2f4d02e1b0e6ec4712
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: aurora-mp/omp-cef
+          ref: ${{ env.SURSA }}
+          submodules: recursive
+      - name: vcpkg
+        shell: bash
+        run: |
+          git clone -q https://github.com/microsoft/vcpkg.git vcpkg
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - name: Compilare
+        shell: bash
+        env:
+          VCPKG_ROOT: ${{ github.workspace }}\vcpkg
+        run: |
+          set -euo pipefail
+          cmake -B build -S . -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_FEATURES=client -DVCPKG_TARGET_TRIPLET=x86-windows-static \
+            -DBUILD_CLIENT=ON -DBUILD_SERVER_OMP=OFF -DBUILD_SERVER_SAMP=OFF
+          cmake --build build --config Release --parallel --target Client
+          sha256sum build/src/client/core/Release/client.dll
+      - name: Publicare
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/src/client/core/Release/client.dll --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "client.dll omp-cef $SURSA" --notes "Componenta interna, compilata din https://github.com/aurora-mp/omp-cef/commit/$SURSA (MIT). Jucatorii folosesc UrbanRomania.exe."

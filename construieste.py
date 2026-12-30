@@ -19,7 +19,7 @@ for linie in (R / "componente.txt").read_text().splitlines():
         with urllib.request.urlopen(url, timeout=120) as r, open(f, "wb") as w: shutil.copyfileobj(r, w)
     with open(f, "rb") as h: gasit = hashlib.file_digest(h, "sha256").hexdigest()
     if gasit != suma: sys.exit(f"HASH GRESIT: {nume} {gasit}")
-    arhive[nume] = zipfile.ZipFile(f)
+    arhive[nume] = zipfile.ZipFile(f) if nume.endswith(".zip") else f.read_bytes()
 
 def din(zipnume, filtru=lambda n: True, taie=""):
     for i in arhive[zipnume].infolist():
@@ -28,7 +28,9 @@ def din(zipnume, filtru=lambda n: True, taie=""):
 S = "SkyGfx_SA_4.2b/"
 lic = lambda *n: ((f"UrbanRomania-licente/{x}.txt", (R / "licente" / f"{x}.txt").read_bytes()) for x in n)
 pachete = {
-    "interfata": [*din("cef.zip", lambda n: not n.endswith(".lib")), *din("ual.zip", lambda n: n == "dinput8.dll"),
+    "interfata": [*din("cef.zip", lambda n: not n.endswith(".lib") and not (n == "cef/client.dll" and "client.dll" in arhive)),
+                  *([("cef/client.dll", arhive["client.dll"])] if "client.dll" in arhive else []),   # reparat, vezi cef-client.yml
+                  *din("ual.zip", lambda n: n == "dinput8.dll"),
                   *lic("omp-cef", "cef", "ultimate-asi-loader")],
     "medium": [*din("sp.zip", lambda n: n.startswith("SilentPatchSA.")), *din("skygfx.zip", lambda n: n == S + "skygfx.asi" or n.startswith(S + "neo/"), S),
                ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()), *din("ws.zip", lambda n: n.startswith("scripts/")),
