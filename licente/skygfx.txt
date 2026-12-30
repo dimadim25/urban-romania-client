@@ -1,0 +1,3 @@
+SkyGFX 4.2b, de aap/The Hero - https://github.com/aap/skygfx
+Depozitul nu are fisier de licenta. Autorul a permis refolosirea in
+https://github.com/aap/skygfx/issues/44 ("feel free to do what you want. i should add an MIT license...").

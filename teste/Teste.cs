@@ -1,0 +1,46 @@
+// Teste pentru Nucleu.cs cu pachetele reale din iesire/, servite local de un server HTTP.
+using System.Text.Json;
+using UrbanRomania;
+const string U = "http://127.0.0.1:8899/";
+var http = new HttpClient();
+var m = JsonSerializer.Deserialize<Manifest>(await http.GetStringAsync(U + "manifest.json"))!;
+Manifest Clona() => JsonSerializer.Deserialize<Manifest>(JsonSerializer.Serialize(m))!;
+var joc = Directory.CreateTempSubdirectory("gta").FullName;
+string P(string c) => Path.Combine(joc, c);
+void Scrie(string c, string t) { Directory.CreateDirectory(Path.GetDirectoryName(P(c))!); File.WriteAllText(P(c), t); }
+Scrie("gta_sa.exe", "joc"); Scrie("dinput8.dll", "al jucatorului"); Scrie("scripts/alt.asi", "alt mod");
+string Poza() => string.Join("\n", Directory.GetFiles(joc, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal).Select(f => f[joc.Length..] + " " + Nucleu.Sha256(f)));
+var initial = Poza();
+int picate = 0;
+Nucleu N() => new(joc, s => JsonSerializer.Deserialize<Stare>(s)!, s => JsonSerializer.Serialize(s), U);
+Task Act(Manifest x, string n) { return N().Actualizeaza(x, n, http, (_, _) => { }, default); }
+void Ok(string nume, bool b) { Console.WriteLine((b ? "ok    " : "PICAT ") + nume); if (!b) picate++; }
+async Task Refuza(string nume, Manifest x, string n = "medium") { var a = Poza(); try { await Act(x, n); Ok(nume, false); } catch (EroareInstalare e) { Ok(nume + " -> " + e.Message, Poza() == a); } }
+
+await Act(m, "low");
+Ok("low instalat", File.Exists(P("cef.asi")) && File.Exists(P("cef/libcef.dll")) && !File.Exists(P("skygfx.asi")));
+Ok("originalul are copie", File.ReadAllText(P("UrbanRomania/copii/dinput8.dll")) == "al jucatorului");
+var t0 = File.GetLastWriteTimeUtc(P("cef/libcef.dll"));
+await Act(m, "ultra");
+Ok("ultra instalat, interfata neatinsa", File.Exists(P("SALodLights.asi")) && File.Exists(P("neo/neo.txd")) && File.GetLastWriteTimeUtc(P("cef/libcef.dll")) == t0);
+File.WriteAllText(P("cef.asi"), "stricat"); await Act(m, "ultra");
+Ok("fisier stricat reparat", new FileInfo(P("cef.asi")).Length > 1000 && File.ReadAllText(P("UrbanRomania/copii/dinput8.dll")) == "al jucatorului");
+Scrie("skygfx.ini", "setarea mea"); await Act(m, "ultra");
+Ok("ini-ul jucatorului ramane", File.ReadAllText(P("skygfx.ini")) == "setarea mea");
+await Act(m, "low");
+Ok("inapoi la low", !File.Exists(P("SALodLights.asi")) && !Directory.Exists(P("neo")) && File.Exists(P("scripts/alt.asi")) && !File.Exists(P("scripts/GTASA.WidescreenFix.asi")));
+
+var x = Clona(); x.pachete[1].sha256 = new string('0', 64); await Refuza("hash gresit", x);
+x = Clona(); x.pachete[1].fisiere[0].cale = "../afara.dll"; await Refuza("cale in afara jocului", x);
+x = Clona(); x.pachete[1].fisiere[0].cale = "C:/Windows/a.dll"; await Refuza("cale absoluta", x);
+x = Clona(); x.pachete[1].fisiere[0].cale = "GTA_SA.EXE"; await Refuza("gta_sa.exe protejat", x);
+x = Clona(); x.pachete[1].url = "http://127.0.0.1:8898/medium.zip"; await Refuza("alta sursa", x);
+x = Clona(); x.pachete[1].marime = 1000; await Refuza("prea mare", x);
+x = Clona(); x.pachete[1].fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
+x = Clona(); x.format = 2; await Refuza("format nou", x);
+
+N().Dezinstaleaza();
+Ok("dezinstalare: folderul este exact ca la inceput", Poza() == initial && !Directory.Exists(P("cef")));
+Directory.Delete(joc, true);
+Console.WriteLine(picate == 0 ? "TOATE TESTELE AU TRECUT" : picate + " picate");
+return picate;

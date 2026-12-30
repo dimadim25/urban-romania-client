@@ -1,0 +1,31 @@
+# La fiecare eticheta v*: construieste pachetele, ruleaza testele, compileaza programul, publica.
+name: Publica
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publica:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Teste
+        run: |
+          python3 construieste.py test http://127.0.0.1:8899/
+          python3 -m http.server 8899 --bind 127.0.0.1 --directory iesire >/dev/null 2>&1 &
+          sleep 1
+          dotnet run --project teste
+      - name: Pachete si program
+        run: |
+          python3 construieste.py "$GITHUB_REF_NAME"
+          dotnet build src -c Release -o exe
+          cp exe/UrbanRomania.exe iesire/
+          cd iesire && sha256sum * | tee SHA256SUMS.txt
+      - name: Publicare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" iesire/* --title "Urban Romania $GITHUB_REF_NAME" --notes "Descarca UrbanRomania.exe. Restul fisierelor sunt descarcate de program."

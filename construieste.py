@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Descarca componentele oficiale, verifica SHA-256 si produce arhivele + manifest.json.
+Folosire: construieste.py <eticheta> [prefix_url]"""
+import hashlib, json, pathlib, shutil, sys, urllib.request, zipfile
+
+R = pathlib.Path(__file__).resolve().parent
+D, O = R / "descarcari", R / "iesire"
+eticheta = sys.argv[1]
+prefix = sys.argv[2] if len(sys.argv) > 2 else f"https://github.com/dimadim25/urban-romania-client/releases/download/{eticheta}/"
+sha = lambda b: hashlib.sha256(b).hexdigest()
+
+D.mkdir(exist_ok=True); shutil.rmtree(O, ignore_errors=True); O.mkdir()
+arhive = {}
+for linie in (R / "componente.txt").read_text().splitlines():
+    if not linie or linie.startswith("#"): continue
+    suma, nume, url = linie.split()
+    f = D / nume
+    if not f.exists():
+        with urllib.request.urlopen(url, timeout=120) as r, open(f, "wb") as w: shutil.copyfileobj(r, w)
+    with open(f, "rb") as h: gasit = hashlib.file_digest(h, "sha256").hexdigest()
+    if gasit != suma: sys.exit(f"HASH GRESIT: {nume} {gasit}")
+    arhive[nume] = zipfile.ZipFile(f)
+
+def din(zipnume, filtru=lambda n: True, taie=""):
+    for i in arhive[zipnume].infolist():
+        if not i.is_dir() and filtru(i.filename): yield i.filename[len(taie):], arhive[zipnume].read(i)
+
+S = "SkyGfx_SA_4.2b/"
+lic = lambda *n: ((f"UrbanRomania-licente/{x}.txt", (R / "licente" / f"{x}.txt").read_bytes()) for x in n)
+pachete = {
+    "interfata": [*din("cef.zip", lambda n: not n.endswith(".lib")), *din("ual.zip", lambda n: n == "dinput8.dll"),
+                  *lic("omp-cef", "cef", "ultimate-asi-loader")],
+    "medium": [*din("sp.zip", lambda n: n.startswith("SilentPatchSA.")), *din("skygfx.zip", lambda n: n == S + "skygfx.asi" or n.startswith(S + "neo/"), S),
+               ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()), *din("ws.zip", lambda n: n.startswith("scripts/")),
+               *lic("silentpatch", "skygfx", "gpl-3")],
+    "ultra": [*din("p2.zip")],
+}
+manifest = {"format": 1, "versiune": eticheta, "pachete": [],
+            "niveluri": {"low": ["interfata"], "medium": ["interfata", "medium"], "ultra": ["interfata", "medium", "ultra"]}}
+vazute = set()
+for id_, fisiere in pachete.items():
+    z = O / f"{id_}.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as a:
+        for cale, continut in sorted(fisiere):
+            if cale.lower() in vazute: sys.exit(f"DUBLURA: {cale}")
+            vazute.add(cale.lower())
+            # data fixa: aceleasi fisiere => aceeasi arhiva => fara descarcari inutile
+            i = zipfile.ZipInfo(cale, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED
+            a.writestr(i, continut)
+    b = z.read_bytes()
+    manifest["pachete"].append({"id": id_, "url": prefix + z.name, "sha256": sha(b), "marime": len(b),
+                                "fisiere": [{"cale": c, "sha256": sha(d)} for c, d in sorted(fisiere)]})
+    print(f"{id_}: {len(fisiere)} fisiere, {len(b) / 1e6:.1f} MB")
+(O / "manifest.json").write_text(json.dumps(manifest, indent=1))

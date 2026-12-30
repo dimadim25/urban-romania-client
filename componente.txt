@@ -1,0 +1,7 @@
+# sha256 fisier adresa_oficiala
+3e8cbc01f6ee6dc821585790c6ac2940a6749c2d5d270066aa466117c129f4b1 cef.zip https://github.com/aurora-mp/omp-cef/releases/download/v1.4.2/client-files-v1.4.2.zip
+6e3ae4d15e73f0a54f40252815e8d3353cbcdbdab942a3348a58f756b8aebf82 ual.zip https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.4/Ultimate-ASI-Loader.zip
+0837bbdc0548a4a952f924adefd2bb6eacc866407f153844fe1f56995668c42c sp.zip https://github.com/CookiePLMonster/SilentPatch/releases/download/1.1-BUILD34.1-SA/SilentPatchSA.zip
+317c21daa29d2a84e0ea4e835c8a997cf10bcd826b18249e3a1db21af685d28a skygfx.zip https://github.com/aap/skygfx/releases/download/v4.2b/SkyGfx_SA_4.2b.zip
+563078bfae5ad93be548d9378d4a97809762fb3a8dfdf0ef65e6023beadeb3ae ws.zip https://github.com/ThirteenAG/WidescreenFixesPack/releases/download/gtasa/GTASA.WidescreenFix.zip
+7b0c2237160bb01155ff37f30e05cca47c90e6ab4d5028fd0a8c90c2de4f3e67 p2.zip https://github.com/ThirteenAG/III.VC.SA.IV.Project2DFX/releases/download/gtasa/SA.Project2DFX.zip
