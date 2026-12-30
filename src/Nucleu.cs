@@ -241,7 +241,14 @@ namespace UrbanRomania
         async Task Descarca(Pachet p, string tinta, HttpClient http, Action<long> citit, CancellationToken ct)
         {
             if (!p.url.StartsWith(prefixUrl, StringComparison.Ordinal) || p.url.Contains("..")) throw new EroareInstalare("Adresă nepermisă pentru " + p.id);
-            using (var r = await http.GetAsync(p.url, HttpCompletionOption.ResponseHeadersRead, ct))
+            await DescarcaVerificat(p.url, p.sha256, p.marime, tinta, http, citit, ct, diferente: true);
+        }
+
+        // "citit" primeste totalul de pana acum sau, cu diferente = true, numai octetii noi.
+        public static async Task DescarcaVerificat(string url, string sha256, long marime, string tinta, HttpClient http, Action<long> citit, CancellationToken ct, bool diferente = false)
+        {
+            var nume = Path.GetFileNameWithoutExtension(tinta);
+            using (var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
             {
                 r.EnsureSuccessStatusCode();
                 using (var din = await r.Content.ReadAsStreamAsync())
@@ -250,13 +257,13 @@ namespace UrbanRomania
                     var tampon = new byte[1 << 17]; int n; long scris = 0;
                     while ((n = await din.ReadAsync(tampon, 0, tampon.Length, ct)) > 0)
                     {
-                        if ((scris += n) > p.marime) throw new EroareInstalare("Descărcarea " + p.id + " este mai mare decât trebuie.");
+                        if ((scris += n) > marime) throw new EroareInstalare("Descărcarea " + nume + " este mai mare decât trebuie.");
                         await spre.WriteAsync(tampon, 0, n, ct);
-                        citit(n);
+                        citit(diferente ? n : scris);
                     }
                 }
             }
-            if (Sha256(tinta) != p.sha256) throw new EroareInstalare("Descărcarea " + p.id + " este coruptă. Încearcă din nou.");
+            if (Sha256(tinta) != sha256) throw new EroareInstalare("Descărcarea " + nume + " este coruptă. Încearcă din nou.");
         }
 
         static void Extrage(Pachet p, string zip, string tinta)

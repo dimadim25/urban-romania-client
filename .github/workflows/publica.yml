@@ -18,7 +18,7 @@ jobs:
           python3 construieste.py test http://127.0.0.1:8899/
           python3 -m http.server 8899 --bind 127.0.0.1 --directory iesire >/dev/null 2>&1 &
           sleep 1
-          dotnet run --project teste
+          dotnet run --project teste src/Program.cs
       - name: Pachete si program
         run: |
           python3 construieste.py "$GITHUB_REF_NAME"

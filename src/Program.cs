@@ -186,7 +186,7 @@ namespace UrbanRomania
             }
             catch (Exception e) { Spune("Nu pot citi starea instalării: " + e.Message); }
             VerificaSamp();
-            if (!File.Exists(Path.Combine(folder.Text, "samp.exe"))) Spune("Aici nu este instalat SA-MP. Instalează întâi SA-MP 0.3.7 R3.");
+            if (!File.Exists(Path.Combine(folder.Text, "samp.exe"))) Spune("Aici nu este instalat SA-MP. Apasă „Instalează” și îl pun eu, cu instalatorul original.");
         }
 
         bool VerificaSamp()
@@ -198,7 +198,7 @@ namespace UrbanRomania
                 var data = Nucleu.DataPe(dll);
                 Jurnal.Scrie("samp.dll 0x" + data.ToString("X8") + (data == Nucleu.SampR3 ? " (0.3.7 R3)" : " (alta versiune)"));
                 if (data == Nucleu.SampR3) return true;
-                Spune("SA-MP din acest folder nu este 0.3.7 R3. Instalează versiunea R3, altfel jocul se poate închide.");
+                Spune("SA-MP din acest folder nu este 0.3.7 R3. Apasă „Instalează” ca să pun versiunea R3; altfel jocul se poate închide.");
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Jurnal.Scrie(e.Message); }
             return false;
@@ -263,11 +263,55 @@ namespace UrbanRomania
             });
         }
 
-        Task Instaleaza() => Executa(Actualizeaza);
+        // Licenta SA-MP nu permite redistribuirea, deci nu il punem in pachetele noastre: descarcam instalatorul
+        // original dintr-o oglinda publica, il verificam si il pornim. Jucatorul vede si accepta licenta in el.
+        const string SampUrl = "https://www.gta-multiplayer.cz/downloads/sa-mp-0.3.7-R3-1-install.exe";
+        const string SampSha = "db7d16f07f10ce4fb039cbb72acfcd9cdb94d0ad72f17ac19c3fa8c75929c5b9";
+        const long SampMarime = 15534010;
+
+        bool ArePotrivitSamp() => File.Exists(Path.Combine(folder.Text, "samp.exe")) && File.Exists(Path.Combine(folder.Text, "samp.dll")) && VerificaSamp();
+
+        async Task AsiguraSamp()
+        {
+            if (ArePotrivitSamp()) return;
+            var exista = File.Exists(Path.Combine(folder.Text, "samp.dll"));
+            var intrebare = (exista ? "SA-MP din acest folder are altă versiune. Serverul cere 0.3.7 R3, care o va înlocui pe cea veche."
+                : "SA-MP nu este instalat în acest folder.")
+                + "\n\nDescarc instalatorul original SA-MP 0.3.7 R3 (15 MB) și îl pornesc?\nCitește licența din el și lasă folderul deja completat.";
+            if (MessageBox.Show(this, intrebare, "Urban România RP", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+
+            var temp = Path.Combine(Path.GetTempPath(), "UrbanRomania-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            try
+            {
+                var exe = Path.Combine(temp, "sa-mp-0.3.7-R3-1-install.exe");
+                await Task.Run(() => Nucleu.DescarcaVerificat(SampUrl, SampSha, SampMarime, exe, http,
+                    n => BeginInvoke((Action)(() => { bara.Value = (int)Math.Min(100, n * 100 / SampMarime); stare.Text = "Descarc SA-MP 0.3.7 R3…"; })), oprire.Token));
+                Spune("Urmează pașii din instalatorul SA-MP.");
+                try
+                {
+                    // /D= este optiunea NSIS pentru folder; trebuie sa fie ultima si fara ghilimele
+                    using (var p = Process.Start(new ProcessStartInfo(exe, "/D=" + folder.Text) { UseShellExecute = true }))
+                        if (p != null) await Task.Run(() => p.WaitForExit());
+                }
+                catch (System.ComponentModel.Win32Exception) { throw new EroareInstalare("Instalarea SA-MP a fost anulată."); }
+            }
+            finally
+            {
+                bara.Value = 0;
+                try { Directory.Delete(temp, true); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            }
+            if (!ArePotrivitSamp()) throw new EroareInstalare("SA-MP 0.3.7 R3 nu a ajuns în " + folder.Text + ". Apasă din nou „Instalează” și alege în instalator exact acest folder.");
+            if (!InchideJocul()) throw new EroareInstalare("Închide SA-MP, apoi apasă din nou „Instalează”.");
+        }
+
+        async Task PuneTot() { await AsiguraSamp(); await Actualizeaza(); }
+
+        Task Instaleaza() => Executa(PuneTot);
 
         async Task Joaca()
         {
-            if (!await Executa(Actualizeaza) || IsDisposed) return;
+            if (!await Executa(PuneTot) || IsDisposed) return;
             var samp = Path.Combine(folder.Text, "samp.exe");
             if (!VerificaSamp() && MessageBox.Show(this, "SA-MP nu este 0.3.7 R3, iar jocul se poate închide. Pornesc totuși?", "Urban România RP", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             if (!File.Exists(samp)) { Spune("Nu găsesc samp.exe. Instalează SA-MP 0.3.7 R3 în folderul jocului."); return; }
