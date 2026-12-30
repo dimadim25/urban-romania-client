@@ -332,6 +332,22 @@ namespace UrbanRomania
             var samp = Path.Combine(folder.Text, "samp.exe");
             if (!VerificaSamp() && MessageBox.Show(this, "SA-MP nu este 0.3.7 R3, iar jocul se poate închide. Pornesc totuși?", "Urban România RP", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             if (!File.Exists(samp)) { Spune("Nu găsesc samp.exe. Instalează SA-MP 0.3.7 R3 în folderul jocului."); return; }
+            // samp.exe porneste jocul notat in registru, nu pe cel de langa el: altfel ar porni o copie fara pachetul nostru.
+            try
+            {
+                var exe = Path.Combine(folder.Text, "gta_sa.exe");
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\SAMP"))
+                {
+                    var vechi = k.GetValue("gta_sa_exe") as string;
+                    if (!exe.Equals(vechi, StringComparison.OrdinalIgnoreCase))
+                    {
+                        k.SetValue("gta_sa_exe", exe);
+                        Jurnal.Scrie("SA-MP folosea alt joc: " + vechi + " -> " + exe);
+                    }
+                }
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException || e is IOException)
+            { Spune("Nu pot seta folderul jocului pentru SA-MP: " + e.Message); return; }
             var pornit = DateTime.Now;
             Process.Start(new ProcessStartInfo(samp) { WorkingDirectory = folder.Text, UseShellExecute = true });
             Spune("Joc plăcut! Lasă fereastra deschisă: dacă jocul se închide singur, scriu aici cauza.");
