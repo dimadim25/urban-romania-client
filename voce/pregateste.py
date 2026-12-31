@@ -13,6 +13,8 @@ def schimba(cale, perechi):
 # MSVC 14.44 refuza conversia implicita unsigned int -> int intre acolade (C2398)
 schimba("client/Network.cpp", [("BitStream bitStream { sizeof(BYTE) + sizeof(ControlPacket) + dataSize };",
                                 "BitStream bitStream { static_cast<int>(sizeof(BYTE) + sizeof(ControlPacket) + dataSize) };")])
+# Interfata noastra arata deja microfonul; semnul rotund negru al pluginului ar fi in plus
+schimba("client/Plugin.cpp", [("    SpeakerList::Show();\n    MicroIcon::Show();", "    SpeakerList::Show();")])
 RO = {
     "kTitleText": "Setari voce", "kTab1TitleText": "General", "kTab1Desc1TitleText": "Sunet",
     "kTab1Desc1EnableSoundText": "Aud vocile", "kTab1Desc1VolumeSoundText": "Volum",
