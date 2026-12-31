@@ -11,6 +11,12 @@ CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/):
   am schimbat culorile, inscriptiile si placutele
 - Remorci, artict1 si artict3: "Truck Trailer" (https://sketchfab.com/3d-models/truck-trailer-cd9a5677626f4b648a4a3b1e0d9ca5b9) de cmitche1 (https://sketchfab.com/cmitche1);
   am curatat lateralele si am adaugat inscriptii
+- Berlina, primo: "Low Poly Car - BMW E46 1998" (https://sketchfab.com/3d-models/low-poly-car-bmw-e46-1998-d9bfd8126e754164b48ded833c017bbf) de ROH3D (https://sketchfab.com/roh3d)
+- Berlina sport, sultan: "low-poly Skoda Octavia RS 2020" (https://sketchfab.com/3d-models/low-poly-skoda-octavia-rs-2020-d567807ce57e415ba9a1ffdf07e0cf5b) de D_U (https://sketchfab.com/DU1701)
+- Break, peren: "Audi A4 B5.5 Avant" (https://sketchfab.com/3d-models/audi-a4-b55-avant-2f6aea1435bd4ad093146c019c8e0fb6) de Tomaso (https://sketchfab.com/Tomasoo)
+- Duba, pony: "Mercedes Vito Utility Car" (https://sketchfab.com/3d-models/mercedes-vito-utility-car-fe704a2aa87a4921990d4973a6eef36d) de solid3DDD (https://sketchfab.com/solid3ddd)
+- Ambulanta, ambulan: "Mercedes Vito Ambulanta" (https://sketchfab.com/3d-models/mercedes-vito-ambulanta-c72f3a8962d847949e607e12fb18600f) de solid3DDD (https://sketchfab.com/solid3ddd)
+- Elicopter SMURD, polmav: "Elicopter SMURD Romania" (https://sketchfab.com/3d-models/elicopter-smurd-romania-d505c4eba9ef46c1b8725d1977bd0263) de solid3DDD (https://sketchfab.com/solid3ddd)
 - sandking: "Tesla Cybertruck" (https://sketchfab.com/3d-models/tesla-cybertruck-f12e67159f75486bb21213e573520612) de Lexyc16 (https://sketchfab.com/Lexyc16)
 - huntley: "Mercedes Benz G-class W263" (https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) de Lexyc16 (https://sketchfab.com/Lexyc16)
 
