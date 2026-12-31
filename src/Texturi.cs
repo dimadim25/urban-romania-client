@@ -1,6 +1,7 @@
 #nullable enable
 // Sol mai detaliat (drumuri, trotuare, iarba, pamant) in COPIA jocului: textura jucatorului este marita de doua ori
-// si primeste granulatie calculata aici. Nu contine si nu distribuie nimic din joc. "Scoate" revine exact la original.
+// si primeste granulatie calculata aici. Iarna (decembrie - februarie) primeste si zapada, la orice nivel de grafica.
+// Nu contine si nu distribuie nimic din joc. "Scoate" revine exact la original.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -15,18 +16,31 @@ namespace UrbanRomania
 {
     public static class Texturi
     {
-        const string Versiune = "1";
+        const string Versiune = "2";
         const int Sector = 2048, MaxCrestere = 2 << 20;
         // CStreaming::ms_memoryAvailable = 50 MB, pus in cod la 0x5B8E64 (GTA 1.0 US): mov [0x8A5A80], 0x3200000
         const uint LocMemorie = 0x5B8E64; const uint MemorieVeche = 0x3200000, MemorieNoua = 0x10000000;
         static readonly byte[] CodMemorie = { 0xC7, 0x05, 0x80, 0x5A, 0x8A, 0x00 };
 
-        public enum Fel { Nimic, Asfalt, Beton, Iarba, Pamant }
+        public enum Fel { Nimic, Asfalt, Beton, Iarba, Pamant, Stanca, Acoperis, Frunze }
 
-        public static Fel Alege(string nume)
+        public static bool Iarna(DateTime d) => d.Month == 12 || d.Month <= 2;
+
+        public static Fel Alege(string nume, bool iarna = false)
         {
             var n = nume.ToLowerInvariant();
             bool Are(params string[] c) => c.Any(x => n.Contains(x));
+            if (iarna)
+            {
+                // "street" nu este copac, iar "vegas" nu este vegetatie
+                n = n.Replace("street", "").Replace("vegas", "").Replace("lod", "");
+                if (Are("sign", "decal", "shad", "window", "wall", "door", "fence", "light", "interior", "neon", "logo", "sandst", "sandking", "sandal", "rocket", "rockstar", "infern")) return Fel.Nimic;
+                if (Are("tree", "veg", "leaf", "leaves", "pine", "bush", "hedge", "fern", "palm", "branch", "shrub", "cedar", "plant", "txgrass", "ivy")) return Fel.Frunze;
+                if (Are("roof")) return Fel.Acoperis;
+                if (Are("rock", "cliff", "stones")) return Fel.Stanca;
+                if (Are("sand", "gravel", "desert")) return Fel.Pamant;
+                if (Are("carpark", "parking")) return Fel.Asfalt;
+            }
             if (Are("lod", "sign", "railroad", "roadside", "decal", "shad", "window", "wall", "door", "fence", "light")) return Fel.Nimic;
             if (Are("grass", "lawn")) return Fel.Iarba;
             if (Are("dirt", "mud", "forestfloor")) return Fel.Pamant;
@@ -40,7 +54,8 @@ namespace UrbanRomania
         static string Director(string joc) => Path.Combine(Folder(joc), "gta3.dir.original");
         static string Img(string joc) => Path.Combine(joc, "models", "gta3.img");
 
-        public static bool Puse(string joc) => File.Exists(Semn(joc)) && File.ReadAllText(Semn(joc)) == "gata " + Versiune;
+        static string Gata(bool mare, bool iarna) => "gata " + Versiune + (mare ? " mare" : "") + (iarna ? " iarna" : "");
+        public static bool Puse(string joc, bool mare = true, bool iarna = false) => File.Exists(Semn(joc)) && File.ReadAllText(Semn(joc)) == Gata(mare, iarna);
         public static bool DeScos(string joc) => File.Exists(Semn(joc));
 
         public static void Scoate(string joc)
@@ -78,11 +93,12 @@ namespace UrbanRomania
         }
 
         // Intoarce cate texturi au fost imbunatatite; 0 = jocul nu se potriveste si ramane neatins
-        public static int Pune(string joc, Action<string, int> progres, CancellationToken ct)
+        // mare: texturile de sol se maresc (grafica puternica); iarna: primesc zapada
+        public static int Pune(string joc, Action<string, int> progres, CancellationToken ct, bool mare = true, bool iarna = false)
         {
-            if (Puse(joc)) return -1;
+            if (Puse(joc, mare, iarna)) return -1;
             Scoate(joc);
-            const string text = "Fac drumurile mai detaliate (numai prima data)";
+            var text = iarna ? "Pun zapada in oras (numai prima data)" : "Fac drumurile mai detaliate (numai prima data)";
             progres(text, 0);
             Directory.CreateDirectory(Folder(joc));
             byte[] cap; int numar; long lungime;
@@ -96,7 +112,7 @@ namespace UrbanRomania
             }
             var disc = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(joc))!);
             if (disc.AvailableFreeSpace < 1L << 30) return 0;
-            if (!Memorie(joc, MemorieVeche, MemorieVeche)) return 0;     // numai verificare: versiunea de joc este cea cunoscuta
+            if (mare && !Memorie(joc, MemorieVeche, MemorieVeche)) return 0;     // numai verificare: versiunea de joc este cea cunoscuta
 
             var original = new byte[8 + cap.Length]; BitConverter.GetBytes(lungime).CopyTo(original, 0); cap.CopyTo(original, 8);
             File.WriteAllBytes(Director(joc), original);
@@ -120,7 +136,7 @@ namespace UrbanRomania
                         }).ToList();
                         var noi = new (byte[]? txd, int cate)[lot.Count];
                         Parallel.For(0, lot.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) },
-                            j => { try { noi[j] = Txd(lot[j].b, facute); } catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentException || e is OverflowException) { noi[j] = (null, 0); } });
+                            j => { try { noi[j] = Txd(lot[j].b, facute, mare, iarna); } catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentException || e is OverflowException) { noi[j] = (null, 0); } });
                         for (var j = 0; j < lot.Count; j++)
                         {
                             var t = noi[j].txd; if (t == null) continue;
@@ -139,8 +155,8 @@ namespace UrbanRomania
                     if (texturi == 0) return 0;
                     f.Position = 0; f.Write(cap, 0, cap.Length); f.Flush(true);
                 }
-                if (!Memorie(joc, MemorieVeche, MemorieNoua)) return 0;
-                File.WriteAllText(Semn(joc), "gata " + Versiune);
+                if (mare && !Memorie(joc, MemorieVeche, MemorieNoua)) return 0;
+                File.WriteAllText(Semn(joc), Gata(mare, iarna));
                 gata = true;
                 return texturi;
             }
@@ -152,7 +168,7 @@ namespace UrbanRomania
         static uint U(byte[] b, int p) => BitConverter.ToUInt32(b, p);
 
         // ---- TXD (RenderWare): 0x16 dictionar, 0x15 textura, 0x01 date
-        public static (byte[]?, int) Txd(byte[] b, ConcurrentDictionary<string, byte[]> facute)
+        public static (byte[]?, int) Txd(byte[] b, ConcurrentDictionary<string, byte[]> facute, bool mare = true, bool iarna = false)
         {
             if (b.Length < 40 || U(b, 0) != 0x16) return (null, 0);
             int sfarsit = 12 + (int)U(b, 4), p = 12, cate = 0, crestere = 0;
@@ -163,7 +179,7 @@ namespace UrbanRomania
             {
                 var marime = 12 + (int)U(b, p + 4);
                 if (marime < 12 || p + marime > sfarsit) return (null, 0);
-                var nou = U(b, p) == 0x15 ? Textura(b, p, marime, facute) : null;
+                var nou = U(b, p) == 0x15 ? Textura(b, p, marime, facute, mare, iarna) : null;
                 if (nou != null && crestere + nou.Length - marime <= MaxCrestere) { m.Write(nou, 0, nou.Length); crestere += nou.Length - marime; cate++; }
                 else m.Write(b, p, marime);
                 p += marime;
@@ -173,24 +189,37 @@ namespace UrbanRomania
             return (r, cate);
         }
 
-        const uint Dxt1 = 0x31545844;
+        const uint Dxt1 = 0x31545844, Dxt3 = 0x33545844, Dxt5 = 0x35545844;
 
-        static byte[]? Textura(byte[] b, int p, int marime, ConcurrentDictionary<string, byte[]> facute)
+        static byte[]? Textura(byte[] b, int p, int marime, ConcurrentDictionary<string, byte[]> facute, bool mare, bool iarna)
         {
             int s = p + 24;                                  // dupa antetul texturii si al datelor
-            if (U(b, p + 12) != 1 || U(b, s) != 9 || U(b, s + 76) != Dxt1) return null;
-            var fel = Alege(Nume(b, s + 8, 32));
+            if (U(b, p + 12) != 1 || U(b, s) != 9) return null;
+            var fel = Alege(Nume(b, s + 8, 32), iarna);
+            if (fel == Fel.Frunze) return Frunze(b, p, marime);
+            if (U(b, s + 76) != Dxt1) return null;
             int l = BitConverter.ToUInt16(b, s + 80), h = BitConverter.ToUInt16(b, s + 82), niveluri = b[s + 85];
             var format = U(b, s + 72);
             // Numai DXT1 fara transparenta, patrate de lucru obisnuite
             if (fel == Fel.Nimic || Nume(b, s + 40, 32) != "" || (b[s + 87] & 1) != 0 || (b[s + 87] & 8) == 0 || (format & 0xF00) != 0x200) return null;
-            if (!Putere(l) || !Putere(h) || l < 64 || h < 64 || l > 256 || h > 256 || U(b, s + 88) != (uint)(l * h / 2)) return null;
+            if (!Putere(l) || !Putere(h) || l < 16 || h < 16 || l > 1024 || h > 1024 || U(b, s + 88) != (uint)(l * h / 2)) return null;
+            var marit = mare && l >= 64 && h >= 64 && l <= 256 && h <= 256 && fel <= Fel.Pamant;
+            if (!marit)
+            {
+                if (!iarna || niveluri < 1) return null;
+                // aceeasi marime si aceleasi niveluri: se schimba numai culorile, pe loc
+                string cheia; using (var sha = SHA256.Create()) cheia = "z" + fel + ":" + niveluri + ":" + l + "x" + h + ":" + Convert.ToBase64String(sha.ComputeHash(b, s + 92, l * h / 2));
+                var zapada = facute.GetOrAdd(cheia, _ => Imbunatateste(b, s + 92, l, h, fel, niveluri, false, true));
+                if (88 + zapada.Length != (int)U(b, p + 16)) return null;
+                var z = new byte[marime]; Buffer.BlockCopy(b, p, z, 0, marime); Buffer.BlockCopy(zapada, 0, z, 24 + 88, zapada.Length);
+                return z;
+            }
 
             // Tot atatea marimi mici ca in original, plus cea noua
             var cu = niveluri > 1 ? Math.Min(niveluri + 1, Niveluri(l * 2, h * 2, 1)) : Niveluri(l * 2, h * 2, 4);
 
             string cheie; using (var sha = SHA256.Create()) cheie = fel + ":" + cu + ":" + l + "x" + h + ":" + Convert.ToBase64String(sha.ComputeHash(b, s + 92, l * h / 2));
-            var date = facute.GetOrAdd(cheie, _ => Imbunatateste(b, s + 92, l, h, fel, cu));
+            var date = facute.GetOrAdd(cheie, _ => Imbunatateste(b, s + 92, l, h, fel, cu, true, iarna));
 
             int dateVechi = 12 + (int)U(b, p + 16), extensie = marime - 12 - dateVechi;
             if (extensie < 0) return null;
@@ -210,16 +239,17 @@ namespace UrbanRomania
         static int Niveluri(int l, int h, int pana) { var n = 1; while (Math.Min(l, h) > pana) { l /= 2; h /= 2; n++; } return n; }
 
         // Intoarce toate nivelurile, fiecare cu marimea in fata, ca in TXD
-        public static byte[] Imbunatateste(byte[] b, int p, int l, int h, Fel fel, int niveluri)
+        public static byte[] Imbunatateste(byte[] b, int p, int l, int h, Fel fel, int niveluri, bool marit = true, bool iarna = false)
         {
-            var c = Detaliu(Mareste(Decodeaza(b, p, l, h), l, h), l * 2, h * 2, fel);
-            l *= 2; h *= 2;
+            var c = Decodeaza(b, p, l, h);
+            if (marit) { c = Detaliu(Mareste(c, l, h), l * 2, h * 2, fel); l *= 2; h *= 2; }
+            if (iarna) Ninge(c, l, h, fel);
             var m = new MemoryStream();
             for (var n = niveluri; n > 0; n--)
             {
                 var d = Codeaza(c, l, h);
                 m.Write(BitConverter.GetBytes(d.Length), 0, 4); m.Write(d, 0, d.Length);
-                if (n > 1) { c = Injumatateste(c, l, h); l /= 2; h /= 2; }
+                if (n > 1) { c = Injumatateste(c, l, h); l = Math.Max(1, l / 2); h = Math.Max(1, h / 2); }
             }
             return m.ToArray();
         }
@@ -269,10 +299,60 @@ namespace UrbanRomania
 
         static float[] Injumatateste(float[] c, int l, int h)
         {
-            var d = new float[l / 2 * (h / 2) * 3];
-            for (var y = 0; y < h / 2; y++) for (var x = 0; x < l / 2; x++) for (var k = 0; k < 3; k++)
-            { int o = (y * 2 * l + x * 2) * 3 + k; d[(y * (l / 2) + x) * 3 + k] = (c[o] + c[o + 3] + c[o + l * 3] + c[o + l * 3 + 3]) / 4; }
+            int L = Math.Max(1, l / 2), H = Math.Max(1, h / 2), dx = l > 1 ? 3 : 0, dy = h > 1 ? l * 3 : 0; var d = new float[L * H * 3];
+            for (var y = 0; y < H; y++) for (var x = 0; x < L; x++) for (var k = 0; k < 3; k++)
+            { int o = (y * (h > 1 ? 2 : 1) * l + x * (l > 1 ? 2 : 1)) * 3 + k; d[(y * L + x) * 3 + k] = (c[o] + c[o + dx] + c[o + dy] + c[o + dx + dy]) / 4; }
             return d;
+        }
+
+        // Zapada: groasa pe iarba si pamant, cu urme pe trotuar, subtire si batatorita pe asfalt (marcajele raman vizibile)
+        static void Ninge(float[] c, int l, int h, Fel fel)
+        {
+            for (var y = 0; y < h; y++) for (var x = 0; x < l; x++)
+            {
+                float u = (float)x / l, v = (float)y / h, pata = Zgomot(u, v, 5, 5, 21), mic = Zgomot(u, v, 17, 17, 22), a; var o = (y * l + x) * 3;
+                var lum = (c[o] * .3f + c[o + 1] * .59f + c[o + 2] * .11f) / 255;
+                switch (fel)
+                {
+                    case Fel.Asfalt: a = .22f + .16f * Prag(pata * .35f + mic * .65f, .15f, .85f); break;
+                    case Fel.Beton: a = .66f + .24f * Prag(pata * .45f + mic * .55f, .2f, .75f); break;
+                    case Fel.Stanca: a = .22f + .60f * Prag(lum + (mic - .5f) * .3f, .25f, .60f); break;      // sta pe partile deschise
+                    case Fel.Acoperis: a = .84f; break;
+                    default: a = .86f + .12f * Prag(pata * .5f + mic * .5f, .25f, .5f); break;
+                }
+                var umbra = 1 + (Zar(x, y, 23) - .5f) * .05f + (Zgomot(u, v, Math.Max(4, l / 6), Math.Max(4, h / 6), 24) - .5f) * .09f + (lum - .4f) * .10f;
+                c[o] = Math.Max(0, Math.Min(255, c[o] + (226 * umbra - c[o]) * a)); c[o + 1] = Math.Max(0, Math.Min(255, c[o + 1] + (232 * umbra - c[o + 1]) * a)); c[o + 2] = Math.Max(0, Math.Min(255, c[o + 2] + (241 * umbra - c[o + 2]) * a));
+            }
+        }
+        static float Prag(float x, float a, float b) { x = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+
+        // Frunzele au transparenta: se schimba numai cele doua culori ale fiecarui bloc, deci conturul ramane exact
+        static byte[]? Frunze(byte[] b, int p, int marime)
+        {
+            int s = p + 24, l = BitConverter.ToUInt16(b, s + 80), h = BitConverter.ToUInt16(b, s + 82), niveluri = b[s + 85]; var f = U(b, s + 76);
+            if (f != Dxt1 && f != Dxt3 && f != Dxt5 || (b[s + 87] & 8) == 0 || niveluri < 1) return null;
+            int pas = f == Dxt1 ? 8 : 16, q = s + 88, capat = p + marime, bloc = 0; var r = new byte[marime]; Buffer.BlockCopy(b, p, r, 0, marime); var c = new float[6];
+            for (var n = 0; n < niveluri; n++)
+            {
+                if (q + 4 > capat) return null;
+                var cat = (int)U(b, q); q += 4; if (cat < 0 || cat % pas != 0 || q + cat > capat) return null;
+                for (var e = q + cat; q < e; q += pas, bloc++)
+                {
+                    var o = q + pas - 8; int a = b[o] | b[o + 1] << 8, z = b[o + 2] | b[o + 3] << 8; Culoare(a, c, 0); Culoare(z, c, 3);
+                    for (var k = 0; k < 6; k += 3)
+                    {
+                        var lum = (c[k] * .3f + c[k + 1] * .59f + c[k + 2] * .11f) / 255; var t = Math.Min(.86f, (.26f + 1.15f * lum) * (.85f + .3f * Zar(bloc, n, 25)));
+                        c[k] += (228 - c[k]) * t; c[k + 1] += (235 - c[k + 1]) * t; c[k + 2] += (244 - c[k + 2]) * t;
+                    }
+                    int S(int k) => (int)(c[k] * 31 / 255 + .5f) << 11 | (int)(c[k + 1] * 63 / 255 + .5f) << 5 | (int)(c[k + 2] * 31 / 255 + .5f);
+                    int A = S(0), Z = S(3); var biti = U(b, o + 4);
+                    // la DXT1 ordinea culorilor spune daca blocul are transparenta, deci trebuie pastrata
+                    if (f == Dxt1 && a > z && A <= Z) { if (A == Z) { if (A < 65535) A++; else Z--; } else { var x = A; A = Z; Z = x; biti ^= 0x55555555; } }
+                    else if (f == Dxt1 && a <= z && A > Z) { var x = A; A = Z; Z = x; biti ^= ~(biti >> 1) & 0x55555555; }     // 0 cu 1; 2 si 3 raman
+                    var d = o - p; r[d] = (byte)A; r[d + 1] = (byte)(A >> 8); r[d + 2] = (byte)Z; r[d + 3] = (byte)(Z >> 8); BitConverter.GetBytes(biti).CopyTo(r, d + 4);
+                }
+            }
+            return r;
         }
 
         static float Zar(int x, int y, int s) { unchecked { var n = (uint)(x * 374761393 + y * 668265263 + s * 1274126177); n = (n ^ n >> 13) * 1274126177; return ((n ^ n >> 16) & 0xFFFF) / 65535f; } }

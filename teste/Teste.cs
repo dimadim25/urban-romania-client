@@ -170,6 +170,29 @@ if (args.Length > 1) { var a = args[1].Split(':'); var v = await Server.Intreaba
     Ok("masina pusa", Masini.Aplica(jt) == 1 && Masini.Aplica(jt) == -1 && Iesire(1).AsSpan(0, 9000).SequenceEqual(dffNou) && Iesire(1).Length == 10240 && Iesire(0).AsSpan().SequenceEqual(t0d) && Iesire(2).AsSpan(0, fisiereImg[2].d.Length).SequenceEqual(fisiereImg[2].d));
     dffNou[5] = 99; File.WriteAllBytes(Path.Combine(jt, "masini/CASA.dff"), dffNou); var lun = new FileInfo(ci).Length; Ok("masina actualizata, fara sa creasca fisierul", Masini.Aplica(jt) == 1 && Iesire(1)[5] == 99 && new FileInfo(ci).Length == lun);
     Masini.Scoate(jt); Ok("masini scoase, texturile raman", Ps() == cuTex); Directory.Delete(Path.Combine(jt, "masini"), true); Ok("fara masini nu schimba nimic", Masini.Aplica(jt) == 0 && Ps() == cuTex);
+    // iarna
+    Texturi.Scoate(jt); var mem0 = File.ReadAllBytes(Path.Combine(jt, "gta_sa.exe")); var zap = Texturi.Pune(jt, (_, _) => { }, default, false, true); var z0 = Iesire(0);
+    Ok("zapada la grafica mica: " + zap, zap == 2 && Texturi.Puse(jt, false, true) && !Texturi.Puse(jt) && z0.Length == fisiereImg[0].d.Length / 2048 * 2048 + 2048 && BitConverter.ToUInt16(z0, pt + 24 + 80) == 256);
+    Ok("zapada nu atinge memoria jocului", File.ReadAllBytes(Path.Combine(jt, "gta_sa.exe")).SequenceEqual(mem0));
+    float Lum(byte[] b, int l, int h) { var c = Texturi.Decodeaza(b, pt + 24 + 92, l, h); return c.Average(); }
+    Ok($"drumul este mai alb: {Lum(fisiereImg[0].d, 256, 256):0} -> {Lum(z0, 256, 256):0}", Lum(z0, 256, 256) > Lum(fisiereImg[0].d, 256, 256) + 15);
+    Ok("din iarna in vara", Texturi.Pune(jt, (_, _) => { }, default) == 2 && Iesire(0).AsSpan().SequenceEqual(t0d));
+    Ok("iarna la grafica puternica", Texturi.Pune(jt, (_, _) => { }, default, true, true) == 2 && BitConverter.ToUInt16(Iesire(0), pt + 24 + 80) == 512 && !Iesire(0).AsSpan().SequenceEqual(t0d));
+    Ok("numele texturilor", Texturi.Alege("vegasroad1_256", true) == Texturi.Fel.Asfalt && Texturi.Alege("streetpave", true) == Texturi.Fel.Beton && Texturi.Alege("newtreeleaves128", true) == Texturi.Fel.Frunze && Texturi.Alege("infernus92", true) == Texturi.Fel.Nimic && Texturi.Alege("Grass_128HV", true) == Texturi.Fel.Iarba && Texturi.Alege("newtreeleaves128") == Texturi.Fel.Nimic && Texturi.Alege("ws_rooftarmac1", true) == Texturi.Fel.Acoperis);
+    Ok("anotimpul", Texturi.Iarna(new DateTime(2026, 12, 1)) && Texturi.Iarna(new DateTime(2027, 2, 28)) && !Texturi.Iarna(new DateTime(2027, 3, 1)) && !Texturi.Iarna(new DateTime(2026, 11, 30)));
+    foreach (var cod in new[] { 0x31545844, 0x33545844 })
+    {
+        var fr = Tex("bush_leaves", 64, 64, 3, 9); BitConverter.GetBytes(cod).CopyTo(fr, 24 + 76); int pb = cod == 0x31545844 ? 8 : 16;
+        if (pb == 16) { var baza16 = fr.Take(24 + 88).Concat(new[] { 4096, 1024, 256 }.SelectMany(n => BitConverter.GetBytes(n).Concat(Enumerable.Range(0, n).Select(i => (byte)(i * 37))))).ToArray(); fr = Bucata(0x15, Bucata(1, baza16.Skip(24).ToArray()).Concat(Bucata(3, new byte[0])).ToArray()); }
+        for (var i = 24 + 92; pb == 8 && i < 24 + 92 + 2048; i += 16) { (fr[i], fr[i + 2]) = (fr[i + 2], fr[i]); (fr[i + 1], fr[i + 3]) = (fr[i + 3], fr[i + 1]); fr[i + 4] = 0x1B; }      // jumatate din blocuri au transparenta
+        var (fz, fn) = Texturi.Txd(Dict(fr), new(), false, true); var f0 = Dict(fr); var bun = fz != null && fn == 1 && fz.Length == f0.Length; int o0 = 28 + 24 + 92, blocuri = pb == 8 ? 256 : 256;
+        for (var i = 0; bun && i < blocuri; i++)
+        {
+            int o = o0 + i * pb; bool Trans(byte[] b, int k) { int A = b[o] | b[o + 1] << 8, Z = b[o + 2] | b[o + 3] << 8; return A <= Z && (BitConverter.ToUInt32(b, o + 4) >> 2 * k & 3) == 3; }
+            if (pb == 8) for (var k = 0; k < 16; k++) bun &= Trans(f0, k) == Trans(fz!, k); else bun &= f0.AsSpan(o, 8).SequenceEqual(fz.AsSpan(o, 8));
+        }
+        Ok("frunze cu zapada, contur neschimbat (" + pb + ")", bun && !fz!.SequenceEqual(f0));
+    }
     Texturi.Scoate(jt); Ok("revenire exact la original", Ps() == ps0 && !Texturi.DeScos(jt));
     var opr = new CancellationTokenSource(); try { Texturi.Pune(jt, (_, p) => { if (p > 0) opr.Cancel(); else opr.Cancel(); }, opr.Token); Ok("oprire texturi", false); } catch (OperationCanceledException) { Ok("oprit la jumatate: totul ca la inceput", Ps() == ps0 && !Texturi.DeScos(jt)); }
     E32(0x5B8E6A, 0x1234); File.WriteAllBytes(Path.Combine(jt, "gta_sa.exe"), ex); var ps1 = Ps(); Ok("alt gta_sa.exe: nu atinge nimic", Texturi.Pune(jt, (_, _) => { }, default) == 0 && Ps() == ps1);

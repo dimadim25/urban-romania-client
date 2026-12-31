@@ -252,10 +252,11 @@ namespace UrbanRomania
             var joc = Joc();
             await Task.Run(() =>
             {
-                var vreaTexturi = TexturiSol && nivel == "puternic";
-                if (vreaTexturi != Texturi.Puse(joc) || !vreaTexturi && Texturi.DeScos(joc)) Masini.Scoate(joc);
+                // zapada apare la orice nivel, numai iarna; la grafica puternica solul este si mai detaliat
+                bool mare = TexturiSol && nivel == "puternic", iarna = TexturiSol && Texturi.Iarna(DateTime.Now), vreaTexturi = mare || iarna;
+                if (vreaTexturi != Texturi.Puse(joc, mare, iarna) || !vreaTexturi && Texturi.DeScos(joc)) Masini.Scoate(joc);
                 if (!vreaTexturi) Texturi.Scoate(joc);
-                else try { var cate = Texturi.Pune(joc, spune, oprire.Token); if (cate >= 0) Jurnal.Scrie("texturi de sol: " + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
+                else try { var cate = Texturi.Pune(joc, spune, oprire.Token, mare, iarna); if (cate >= 0) Jurnal.Scrie((iarna ? "zapada: " : "texturi de sol: ") + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
                 catch (IOException e) { Jurnal.Scrie("texturi: " + e); }      // jocul merge si fara ele
                 spune("Pun masinile", 100);
                 var masini = Masini.Aplica(joc); if (masini >= 0) Jurnal.Scrie("masini puse: " + masini);
