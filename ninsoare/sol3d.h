@@ -82,7 +82,7 @@ static bool PregatesteSol(IDirect3DDevice9* d)
     // zapada: granulatie si valuri mici, luminate dintr-o parte, cu cateva cristale stralucitoare; se repeta la margini
     static float h[256][256], a[256][256]; auto H = [](int x, int y) { float u = (x & 255) / 256.f, v = (y & 255) / 256.f; return Zgomot(u, v, 7, 41) * 1.f + Zgomot(u, v, 19, 42) * .5f + Zgomot(u, v, 53, 43) * .28f + Zgomot(u, v, 127, 44) * .14f; };
     for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) h[y][x] = H(x, y);
-    for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) { float s = (h[y][x] - h[(y + 1) & 255][(x + 1) & 255]) * .55f + (h[y][x] - 1.f) * .05f; a[y][x] = .93f + s + (ZarFix(x, y, 45) - .5f) * .025f + (ZarFix(x, y, 46) > .9985f ? .10f : 0); }
+    for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) { float s = (h[y][x] - h[(y + 1) & 255][(x + 1) & 255]) * .55f + (h[y][x] - 1.f) * .05f; a[y][x] = .965f + s * .85f + (ZarFix(x, y, 45) - .5f) * .025f + (ZarFix(x, y, 46) > .9985f ? .10f : 0); }
     for (DWORD n = 0; n < gTexZ->GetLevelCount(); n++)
     {
         int l = 256 >> n, p = 1 << n; D3DLOCKED_RECT b; if (FAILED(gTexZ->LockRect(n, &b, nullptr, 0))) return false;
@@ -117,17 +117,18 @@ static void Termina(Retea& r, Nod& n)
     float z = n.z, zid = 0; int fel = n.fel; static const int D[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } };
     for (int i = 0; i < 8; i++) if (const Nod* v = Vecin(r, n.x + D[i][0], n.y + D[i][1]))
     {
-        float d = v->z - n.z; if (i < 4 && r.pas < 1 && d > .03f && d < .32f && v->z > z) { z = v->z; if (v->fel > fel) fel = v->fel; }      // namete la bordura
+        float d = v->z - n.z; if ((i < 4 || r.pas > 1) && d > .03f && d < .32f && v->z > z) { z = v->z; if (r.pas < 1 && v->fel > fel) fel = v->fel; }      // namete la bordura
         if (d > .7f) zid = 1;
     }
     float X = n.x * r.pas, Y = n.y * r.pas, k = fel == DRUM ? .22f : fel == TARE ? .75f : 1.25f, gx = (Relief(X + .22f, Y) - Relief(X - .22f, Y)) / .44f * k, gy = (Relief(X, Y + .22f) - Relief(X, Y - .22f)) / .44f * k;
     // panta terenului, fara treptele de la ziduri
     auto P = [&](int ax, int ay) { const Nod *a = Vecin(r, n.x + ax, n.y + ay), *b = Vecin(r, n.x - ax, n.y - ay); float s = a && b ? (a->z - b->z) / (2 * r.pas) : 0; return fabsf(s) < .7f ? s : 0; };
-    gx += P(1, 0); gy += P(0, 1); float l = 1 / sqrtf(gx * gx * 3.2f + gy * gy * 3.2f + 1), lum = .76f + .24f * Lin((-gx * 1.8f * .50f - gy * 1.8f * .36f + .79f) * l);
+    gx += P(1, 0); gy += P(0, 1); float l = 1 / sqrtf(gx * gx * 3.2f + gy * gy * 3.2f + 1), lum = .80f + .22f * Lin((-gx * 1.8f * .50f - gy * 1.8f * .36f + .79f) * l);
     float gros = fel == DRUM ? .014f : fel == TARE ? .055f : .085f, alfa = .985f;
     if (fel == DRUM) alfa = .46f + .44f * Neted(.36f, .66f, ZL(X * .42f, Y * .42f, 33) * .6f + ZL(X * 1.3f, Y * 1.3f, 34) * .4f);      // batatorita: pe alocuri se vede asfaltul
     else if (fel == TARE) alfa = .90f + .09f * ZL(X * .7f, Y * .7f, 35);
     if (zid > 0) { gros += r.pas < 1 ? .05f : 0; lum *= .90f; if (fel == DRUM) alfa = alfa < .8f ? .8f : alfa; }
+    if (r.pas > 1) gros += .05f;                                   // reteaua rara sa nu intre in movile
     n.zf = z + gros + Relief(X, Y) * k; n.alfa = (BYTE)(255 * alfa); n.lum = (BYTE)(255 * Lin(lum));
 }
 
@@ -206,6 +207,7 @@ static void CerDeIarna()
     }
 }
 
+extern "C" __declspec(dllexport) float gTimpSol = 0;                // milisecunde de calcul pe cadru, fara desenare
 static bool Iarna()
 {
     static bool da; if (!da) { SYSTEMTIME st; GetLocalTime(&st); int v = La<short>(0xC8131C); da = st.wMonth == 12 || st.wMonth <= 2 || v == 7 || v == 12 || v == 15; } return da;
@@ -217,8 +219,10 @@ static void DeseneazaSol()
     IDirect3DDevice9* d = La<IDirect3DDevice9*>(0xC97C28); V3 dr, sus, fata, cam; float *vw, np, fp; if (!d || !Punct(dr, sus, fata, cam, vw, np, fp) || !Textura(d) || !PregatesteSol(d)) return;
     static bool spus; if (!spus) { spus = true; Scrie("strat 3D de zapada pornit"); }
     DWORD acum = GetTickCount(); Masoara(cam, acum, hz.QuadPart); MutaUrme(cam); Urme(cam); int v = La<short>(0xC8131C); UmpleUrme(dt, v == 7 ? .4f : v == 12 ? 1.f : v == 15 ? 2.f : 0.f);
-    float ora = La<BYTE>(0xB70153) + La<BYTE>(0xB70152) / 60.f, zi = Neted(5.5f, 8.f, ora) * (1 - Neted(18.f, 20.5f, ora)), lumina = .27f + .67f * zi, nuanta[3] = { .80f + .175f * zi, .88f + .11f * zi, 1.f };
+    float ora = La<BYTE>(0xB70153) + La<BYTE>(0xB70152) / 60.f, zi = Neted(5.5f, 8.f, ora) * (1 - Neted(18.f, 20.5f, ora)), lumina = .47f + .53f * zi, nuanta[3] = { .82f + .17f * zi, .89f + .106f * zi, 1.f };
+    LARGE_INTEGER c0, c1; c0 = t;
     int rar = Plasa(gR[1], 1, cam, dr, sus, fata, vw, lumina, nuanta, 0), tot = Plasa(gR[0], 0, cam, dr, sus, fata, vw, lumina, nuanta, rar); if (!tot) return;
+    QueryPerformanceCounter(&c1); gTimpSol += ((float)((c1.QuadPart - c0.QuadPart) * 1000.0 / hz.QuadPart) - gTimpSol) * .05f; static int cadre; if (++cadre == 2000) Scrie("calcul zapada, microsecunde pe cadru (hex)", (DWORD)(gTimpSol * 1000));
 
     D3DMATRIX lume = {}, ved, pro, vl, vv, vp; lume._11 = lume._22 = lume._33 = lume._44 = 1; Matrici(d, dr, sus, fata, vw, np, fp, ved, pro);
     d->GetTransform(D3DTS_WORLD, &vl); d->GetTransform(D3DTS_VIEW, &vv); d->GetTransform(D3DTS_PROJECTION, &vp); IDirect3DStateBlock9* stare = nullptr; if (FAILED(d->CreateStateBlock(D3DSBT_ALL, &stare)) || !stare) return;
