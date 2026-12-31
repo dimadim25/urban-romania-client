@@ -6,8 +6,8 @@ import pathlib, sys
 ORE = (0, 5, 6, 7, 12, 19, 20, 22)
 #        castig contrast saturatie  nuanta (r, g, b)
 ORA = {0: (1.20, 1.06, 1.06, (1, 1, 1)), 5: (1.18, 1.06, 1.06, (1, 1, 1)),
-       6: (1.15, 1.08, 1.12, (1.06, 0.99, 0.96)), 7: (1.12, 1.08, 1.12, (1.05, 1.00, 0.95)),
-       12: (1.10, 1.09, 1.14, (1.02, 1.00, 0.98)), 19: (1.12, 1.09, 1.16, (1.07, 0.99, 0.93)),
+       6: (1.15, 1.08, 1.12, (1.06, 0.99, 0.96)), 7: (1.12, 1.08, 1.12, (1.02, 1.00, 0.97)),
+       12: (1.10, 1.07, 1.12, (1, 1, 1)), 19: (1.14, 1.07, 1.12, (1.04, 1.00, 0.95)),
        20: (1.15, 1.09, 1.14, (1.06, 0.98, 0.98)), 22: (1.20, 1.06, 1.06, (1, 1, 1))}
 INNORAT, PLOAIE = {4, 7, 12, 15}, {8, 9, 16}      # mai reci si mai putin colorate
 NEUTRU = {19, 20, 21, 22}                          # furtuna de nisip, sub apa, interioare
@@ -15,6 +15,10 @@ NEUTRU = {19, 20, 21, 22}                          # furtuna de nisip, sub apa, 
 # O aducem la un albastru discret; vremea 8 (ploaie) primeste jumatate.
 VERDE = {0: 1, 5: 1, 6: 0.5, 7: 0, 12: 0, 19: 0.3, 20: 0.7, 22: 1}
 CORECTIE = (1.14, 0.87, 1.19)
+# Ziua bate in portocaliu (asfalt R/G 1.28, B/G 0.68), iar cerul e turcoaz. Mai putin rosu, mai mult albastru,
+# si scoatem verde de unde albastrul domina (cerul).
+ZI = {0: 0, 5: 0, 6: 0.4, 7: 1, 12: 1, 19: 0.75, 20: 0.35, 22: 0}
+ZI_NUANTA, ZI_CER = (0.94, 1.0, 1.26), 0.35
 PIVOT, L = 0.30, (0.299, 0.587, 0.114)
 
 def matrice(vreme, ora):
@@ -24,10 +28,15 @@ def matrice(vreme, ora):
     elif vreme in PLOAIE: sat -= 0.12; contrast -= 0.02; nuanta = tuple((n + m) / 2 for n, m in zip(nuanta, (0.96, 1, 1.05)))
     v = VERDE[ora] * (1 if vreme <= 4 else 0.5 if vreme == 8 else 0)
     nuanta = tuple(n * (1 + (c - 1) * v) for n, c in zip(nuanta, CORECTIE))
+    z = ZI[ora] * (1 if vreme <= 4 else 0)
+    nuanta = tuple(n * (1 + (c - 1) * z) for n, c in zip(nuanta, ZI_NUANTA)); sat -= 0.10 * z
     rand = []
     for i in range(3):
         k = castig * contrast * nuanta[i]
         rand.append([k * (L[j] * (1 - sat) + (sat if i == j else 0)) for j in range(3)] + [PIVOT * (1 - contrast)])
+    # verde -= cer * (albastru - lumina)
+    lumina = [sum(L[i] * rand[i][j] for i in range(3)) for j in range(4)]
+    rand[1] = [g + ZI_CER * z * (l - b) for g, b, l in zip(rand[1], rand[2], lumina)]
     return rand
 
 if __name__ == "__main__":
