@@ -11,4 +11,4 @@
 40bcc87ed9356219615a9af68b1d3a78f9dfe5d0d34592ed8ee75a16fc578799 bass_fx.dll https://raw.githubusercontent.com/AmyrAhmady/sampvoice/dfd51d2042d24100d3e00cf6c34ecdb4f3eaacf0/setup/files/bass_fx.dll
 ead0906ae8a26c18a7525da7490127a2110f7c58f18293738283e30e97c6ea4b d3dx.zip https://api.nuget.org/v3-flatcontainer/microsoft.dxsdk.d3dx/9.29.952.8/microsoft.dxsdk.d3dx.9.29.952.8.nupkg
 # Ninsoarea: ninsoare.asi, sursa noastra (folderul ninsoare), compilata si probata de ninsoare.yml
-304e79531c8dd120e7313d5b8fb94e1cff71473a1a5274d64c5165e3d1f73e54 ninsoare.asi https://github.com/dimadim25/urban-romania-client/releases/download/ninsoare-4/ninsoare.asi
+87dedb0858c4b40492a2a5b7162109605dc522f51f253d8eba44671e42e3c050 ninsoare.asi https://github.com/dimadim25/urban-romania-client/releases/download/ninsoare-7/ninsoare.asi
