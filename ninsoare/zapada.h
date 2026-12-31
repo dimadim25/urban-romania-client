@@ -31,14 +31,14 @@ static Loc Cat(Fel fel, float u, float v)
     float pata = Zgomot(u, v, 5, 21), mic = Zgomot(u, v, 17, 22), a = 0;
     switch (fel)
     {
-    case ASFALT: a = .30f + .22f * Neted(.15f, .85f, pata * .35f + mic * .65f); break;        // batatorita, marcajele raman vizibile
-    case BETON: a = .72f + .20f * Neted(.2f, .75f, pata * .45f + mic * .55f); break;
-    case IARBA: a = .88f + .10f * Neted(.25f, .5f, pata * .5f + mic * .5f); break;
+    case ASFALT: a = .38f + .07f * Neted(.10f, .90f, pata * .35f + mic * .65f); break;        // batatorita, marcajele raman vizibile
+    case BETON: a = .80f + .10f * Neted(.10f, .90f, pata * .45f + mic * .55f); break;
+    case IARBA: a = .91f + .06f * Neted(.10f, .80f, pata * .5f + mic * .5f); break;
     case ACOPERIS: a = .85f; break;
     case DEPARTE: a = .30f; break;
     default: a = mic; break;                                        // stanca, frunze: dupa lumina
     }
-    return { a, 1 + (mic - .5f) * .07f };
+    return { a, 1 + (mic - .5f) * .05f };
 }
 static void Culoare(Fel fel, Loc l, float* c)
 {
