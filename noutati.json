@@ -1,6 +1,11 @@
 [
  {
   "data": "31 decembrie 2026",
+  "titlu": "Grafica pe trei niveluri",
+  "text": "Alegi din setari: usoara, medie sau puternica. Noaptea nu mai bate in verde la nivelul puternic."
+ },
+ {
+  "data": "31 decembrie 2026",
   "titlu": "Voce in joc",
   "text": "Tine apasat N ca sa vorbesti. F2 schimba distanta, iar F11 deschide setarile vocii."
  },
