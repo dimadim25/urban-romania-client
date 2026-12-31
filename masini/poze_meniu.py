@@ -1,5 +1,5 @@
 """Pozele din showroom si garaj: blender -b -P poze_meniu.py -- <folder cu un .dff si .txd> <iesire fara extensie>
-Scrie <iesire>.webp (vopseaua alba, fundal transparent) si <iesire>_v.webp (unde este vopseaua); pagina le inmulteste cu culoarea masinii."""
+Scrie <iesire>.png (vopseaua alba, fundal transparent) si <iesire>_v.png (unde este vopseaua); pagina le inmulteste cu culoarea masinii."""
 import bpy, sys, os, struct, math
 import numpy as np
 from mathutils import Vector
@@ -52,9 +52,9 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.node
 s = bpy.data.lights.new('s', 'SUN'); s.energy = 2.7; s.angle = .3; so = bpy.data.objects.new('s', s); so.rotation_euler = (.75, .35, .9); sc.collection.objects.link(so)
 O = [o for o in sc.collection.objects if o.type == 'MESH']; u = math.radians(38); d = Vector((math.sin(u), math.cos(u), .22)).normalized(); cm = bpy.data.cameras.new('c'); cm.lens = 85; co = bpy.data.objects.new('c', cm); sc.collection.objects.link(co); sc.camera = co; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 sc.render.resolution_x, sc.render.resolution_y = 520, 290; bpy.context.view_layer.update(); P = [c for o in O for v in o.data.vertices for c in o.matrix_world @ v.co]; loc_, _ = co.camera_fit_coords(bpy.context.evaluated_depsgraph_get(), P); co.location = loc_ + d * .35
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; im = sc.render.image_settings; im.color_mode = 'RGBA'; im.file_format = 'WEBP'; im.quality = 86
-sc.render.filepath = os.path.abspath(a[1]) + '.webp'; bpy.ops.render.render(write_still=True)
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; im = sc.render.image_settings; im.color_mode = 'RGBA'; im.file_format = 'PNG'
+sc.render.filepath = os.path.abspath(a[1]) + '.png'; bpy.ops.render.render(write_still=True)
 for m in bpy.data.materials:                                      # a doua poza: alb unde este vopsea, negru in rest
     if m.use_nodes and 'vop' in m: t = m.node_tree; al = t.nodes['Principled BSDF'].inputs['Alpha'].default_value; e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, 1, 1, 1) if m['vop'] else (0, 0, 0, 1); x = t.nodes.new('ShaderNodeMixShader'); x.inputs[0].default_value = al if al == 0 else 1; r = t.nodes.new('ShaderNodeBsdfTransparent'); t.links.new(r.outputs[0], x.inputs[1]); t.links.new(e.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], [n for n in t.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0])
 sc.cycles.samples = 12; sc.cycles.use_denoising = False; sc.render.film_transparent = False; w.node_tree.nodes['Background'].inputs[1].default_value = 0; im.file_format = 'PNG'; im.color_mode = 'RGB'; tmp = os.path.abspath(a[1]) + '_v.tmp.png'; sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
-i = bpy.data.images.load(tmp); q = np.empty(520 * 290 * 4, np.float32); i.pixels.foreach_get(q); q = q.reshape(-1, 4); q[:, 3] = q[:, 0]; q[:, :3] = 1; n_ = bpy.data.images.new('v', 520, 290, alpha=True); n_.pixels.foreach_set(q.ravel()); n_.file_format = 'WEBP'; n_.save(filepath=os.path.abspath(a[1]) + '_v.webp', quality=80); os.remove(tmp); print('POZA', a[1])
+i = bpy.data.images.load(tmp); q = np.empty(520 * 290 * 4, np.float32); i.pixels.foreach_get(q); q = q.reshape(-1, 4); q[:, 3] = q[:, 0]; q[:, :3] = 1; n_ = bpy.data.images.new('v', 520, 290, alpha=True); n_.pixels.foreach_set(q.ravel()); n_.file_format = 'PNG'; n_.save(filepath=os.path.abspath(a[1]) + '_v.png'); os.remove(tmp); print('POZA', a[1])
