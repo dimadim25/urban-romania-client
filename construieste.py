@@ -76,6 +76,8 @@ for id_, fisiere in pachete.items():
     manifest["pachete"].append({"id": id_, "url": prefix + z.name, "sha256": sha(b), "marime": len(b),
                                 "fisiere": [{"cale": c, "sha256": sha(d)} for c, d in sorted(fisiere)]})
     print(f"{id_}: {len(fisiere)} fisiere, {len(b) / 1e6:.1f} MB")
+# Launcherul din urban-romania-launcher (de la 0.12.0) ia de aici adresa serverului; cel vechi o are inclusa
+if (R / "server.txt").exists(): manifest["server"] = (R / "server.txt").read_text().strip()
 manifest["noutati"] = json.loads((R / "noutati.json").read_text())
 # Launcherul insusi, compilat inainte: astfel se actualizeaza singur
 exe = R / "exe/UrbanRomania.exe"
