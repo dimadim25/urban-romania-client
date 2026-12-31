@@ -1,0 +1,41 @@
+# Compileaza ninsoare.asi din sursa noastra si il proba in simulator. Porneste la o eticheta ninsoare-*; publica o versiune "prerelease"
+# cu pozele din simulator, din care pachetul nostru ia ninsoare.asi cu SHA-256 fixat.
+name: Ninsoare
+on:
+  push:
+    tags: ['ninsoare-*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Compilare
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x86
+          cd ninsoare
+          cl /nologo /std:c++17 /O2 /MT /W3 /EHsc /LD ninsoare.cpp /Fe:ninsoare.asi > compilare.log 2>&1
+          cl /nologo /std:c++17 /O2 /MT /W3 /EHsc proba.cpp /Fe:proba.exe /link /BASE:0x400000 /FIXED /DYNAMICBASE:NO /NXCOMPAT:NO >> compilare.log 2>&1
+          exit /b 0
+      - name: Proba in simulator
+        shell: pwsh
+        working-directory: ninsoare
+        run: |
+          Select-String 'error' compilare.log | Select-Object -First 8 | ForEach-Object { "::error::$($_.Line)" }
+          if (!(Test-Path ninsoare.asi) -or !(Test-Path proba.exe)) { exit 1 }
+          $p = Start-Process .\proba.exe -PassThru -NoNewWindow; if (!$p.WaitForExit(300000)) { $p.Kill() }
+          "cod $($p.ExitCode)" | Add-Content raport.txt; if (Test-Path ninsoare.log) { Get-Content ninsoare.log | Add-Content raport.txt }
+          (Get-Content raport.txt) -join ' | ' | ForEach-Object { "::notice::$_" }
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem *.bmp | ForEach-Object { $b = [System.Drawing.Image]::FromFile($_.FullName); $b.Save(($_.FullName -replace 'bmp$', 'png')); $b.Dispose() }
+          exit 0
+      - name: Publicare
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ninsoare; shopt -s nullglob
+          gh release create "$GITHUB_REF_NAME" ninsoare.asi raport.txt *.png --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "ninsoare.asi" --notes "Componenta interna, compilata din folderul ninsoare. Jucatorii folosesc UrbanRomania.exe."
