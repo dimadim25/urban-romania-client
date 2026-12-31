@@ -5,7 +5,7 @@
     <AssemblyName>UrbanRomania</AssemblyName>
     <RootNamespace>UrbanRomania</RootNamespace>
     <LangVersion>10</LangVersion>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <PlatformTarget>x86</PlatformTarget>
     <ApplicationIcon>pagina/urban.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

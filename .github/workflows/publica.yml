@@ -1,8 +1,8 @@
-# La fiecare eticheta v*: construieste pachetele, ruleaza testele, compileaza programul, publica.
+# La fiecare eticheta v0.0.0: construieste pachetele, ruleaza testele, compileaza programul, publica.
 name: Publica
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]*']
 permissions:
   contents: write
 jobs:
