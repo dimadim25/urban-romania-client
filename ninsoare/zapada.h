@@ -31,9 +31,9 @@ static Loc Cat(Fel fel, float u, float v)
     float pata = Zgomot(u, v, 5, 21), mic = Zgomot(u, v, 17, 22), a = 0;
     switch (fel)
     {
-    case ASFALT: a = .38f + .07f * Neted(.10f, .90f, pata * .35f + mic * .65f); break;        // batatorita, marcajele raman vizibile
-    case BETON: a = .80f + .10f * Neted(.10f, .90f, pata * .45f + mic * .55f); break;
-    case IARBA: a = .91f + .06f * Neted(.10f, .80f, pata * .5f + mic * .5f); break;
+    case ASFALT: a = .18f + .05f * Neted(.10f, .90f, pata * .35f + mic * .65f); break;        // batatorita, marcajele raman vizibile
+    case BETON: a = .58f + .08f * Neted(.10f, .90f, pata * .45f + mic * .55f); break;
+    case IARBA: a = .84f + .06f * Neted(.10f, .80f, pata * .5f + mic * .5f); break;
     case ACOPERIS: a = .85f; break;
     case DEPARTE: a = .30f; break;
     default: a = mic; break;                                        // stanca, frunze: dupa lumina

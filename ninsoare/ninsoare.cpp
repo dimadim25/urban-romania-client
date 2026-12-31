@@ -125,7 +125,30 @@ static bool Textura(IDirect3DDevice9* d)
     gTexDe = d; return true;
 }
 
+static void Matrici(IDirect3DDevice9* d, V3 dr, V3 sus, V3 fata, const float* vw, float np, float fp, D3DMATRIX& ved, D3DMATRIX& pro)
+{
+    // La fel ca jocul: vedere si proiectie; varfurile sunt fata de camera
+    ved = {}; pro = {};
+    ved._11 = -dr.x; ved._21 = -dr.y; ved._31 = -dr.z; ved._12 = sus.x; ved._22 = sus.y; ved._32 = sus.z; ved._13 = fata.x; ved._23 = fata.y; ved._33 = fata.z; ved._44 = 1;
+    pro._11 = 1 / vw[0]; pro._22 = 1 / vw[1]; pro._33 = fp / (fp - np); pro._34 = 1; pro._43 = -np * pro._33;
+    D3DMATRIX jv, jp;                                               // daca jocul are chiar alta proiectie (alte adancimi), o folosim pe a lui
+    if (SUCCEEDED(d->GetTransform(D3DTS_PROJECTION, &jp)) && fabsf(jp._34) == 1.f && fabsf(fabsf(jp._11) - pro._11) < .05f * pro._11 && SUCCEEDED(d->GetTransform(D3DTS_VIEW, &jv)) && fabsf(jv._13 * fata.x + jv._23 * fata.y + jv._33 * fata.z - jp._34) < .01f)
+    { ved = jv; ved._41 = ved._42 = ved._43 = 0; pro = jp; }
+}
+static void Stari(IDirect3DDevice9* d)
+{
+    d->SetVertexShader(nullptr); d->SetPixelShader(nullptr);
+    static const DWORD R[][2] = { { D3DRS_LIGHTING, FALSE }, { D3DRS_FOGENABLE, FALSE }, { D3DRS_ZENABLE, TRUE }, { D3DRS_ZWRITEENABLE, FALSE }, { D3DRS_ZFUNC, D3DCMP_LESSEQUAL }, { D3DRS_ALPHABLENDENABLE, TRUE }, { D3DRS_BLENDOP, D3DBLENDOP_ADD }, { D3DRS_SEPARATEALPHABLENDENABLE, FALSE },
+        { D3DRS_SRCBLEND, D3DBLEND_SRCALPHA }, { D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA }, { D3DRS_ALPHATESTENABLE, FALSE }, { D3DRS_STENCILENABLE, FALSE }, { D3DRS_CULLMODE, D3DCULL_NONE }, { D3DRS_FILLMODE, D3DFILL_SOLID }, { D3DRS_SHADEMODE, D3DSHADE_GOURAUD }, { D3DRS_SPECULARENABLE, FALSE }, { D3DRS_COLORVERTEX, TRUE },
+        { D3DRS_COLORWRITEENABLE, 7 }, { D3DRS_SRGBWRITEENABLE, FALSE }, { D3DRS_CLIPPLANEENABLE, 0 }, { D3DRS_SCISSORTESTENABLE, FALSE }, { D3DRS_VERTEXBLEND, D3DVBF_DISABLE }, { D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE } };
+    for (auto& r : R) d->SetRenderState((D3DRENDERSTATETYPE)r[0], r[1]);
+    static const DWORD T[][2] = { { D3DTSS_COLOROP, D3DTOP_MODULATE }, { D3DTSS_COLORARG1, D3DTA_TEXTURE }, { D3DTSS_COLORARG2, D3DTA_DIFFUSE }, { D3DTSS_ALPHAOP, D3DTOP_MODULATE }, { D3DTSS_ALPHAARG1, D3DTA_TEXTURE }, { D3DTSS_ALPHAARG2, D3DTA_DIFFUSE }, { D3DTSS_TEXCOORDINDEX, 0 }, { D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE }, { D3DTSS_RESULTARG, D3DTA_CURRENT } };
+    for (auto& r : T) d->SetTextureStageState(0, (D3DTEXTURESTAGESTATETYPE)r[0], r[1]);
+    d->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE); d->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+}
+
 #include "zapada.h"
+#include "sol3d.h"
 
 static float CatNinge(int v) { return v == 7 ? .42f : v == 12 ? 1.f : v == 15 ? 1.45f : 0.f; }
 
@@ -138,9 +161,8 @@ static void Deseneaza()
     int noua = La<short>(0xC8131C), veche = La<short>(0xC81320); float k = Lin(La<float>(0xC8130C));
     float vrea = CatNinge(veche) * (1 - k) + CatNinge(noua) * k;
     tarie += (vrea - tarie) * Lin(dt * .8f); viscol += ((noua == 15 ? 1.f : 0.f) - viscol) * Lin(dt * .5f);
-    // zapada de pe jos: iarna mereu, iar in restul anului dupa ce a nins
-    static bool zapada; if (!zapada) { SYSTEMTIME st; GetLocalTime(&st); zapada = st.wMonth == 12 || st.wMonth <= 2 || vrea > .1f; }
-    if (zapada && La<int>(0xB72914) == 0) if (IDirect3DDevice9* dz = La<IDirect3DDevice9*>(0xC97C28)) if (Textura(dz)) Zapada(hz.QuadPart);
+    // departe si sub copaci, unde nu ajunge stratul 3D, se albesc texturile
+    if (Iarna() && La<int>(0xB72914) == 0) if (IDirect3DDevice9* dz = La<IDirect3DDevice9*>(0xC97C28)) if (Textura(dz)) Zapada(hz.QuadPart);
     if (tarie < .01f || La<int>(0xB72914) != 0 || La<float>(0xC8132C) > 0.f) return;       // interior sau sub apa
     IDirect3DDevice9* d = La<IDirect3DDevice9*>(0xC97C28); BYTE* rc = La<BYTE*>(0xC1703C);
     if (!d || !rc) return;
@@ -187,25 +209,11 @@ static void Deseneaza()
     }
     if (!n) return;
 
-    // La fel ca jocul: vedere si proiectie; varfurile sunt fata de camera
-    D3DMATRIX lume = {}, ved = {}, pro = {}; lume._11 = lume._22 = lume._33 = lume._44 = 1;
-    ved._11 = -dr.x; ved._21 = -dr.y; ved._31 = -dr.z; ved._12 = sus.x; ved._22 = sus.y; ved._32 = sus.z; ved._13 = fata.x; ved._23 = fata.y; ved._33 = fata.z; ved._44 = 1;
-    pro._11 = 1 / vw[0]; pro._22 = 1 / vw[1]; pro._33 = fp / (fp - np); pro._34 = 1; pro._43 = -np * pro._33;
-    D3DMATRIX jv, jp;                                               // daca jocul are chiar alta proiectie (alte adancimi), o folosim pe a lui
-    if (SUCCEEDED(d->GetTransform(D3DTS_PROJECTION, &jp)) && fabsf(jp._34) == 1.f && fabsf(fabsf(jp._11) - pro._11) < .05f * pro._11 && SUCCEEDED(d->GetTransform(D3DTS_VIEW, &jv)) && fabsf(jv._13 * fata.x + jv._23 * fata.y + jv._33 * fata.z - jp._34) < .01f)
-    { ved = jv; ved._41 = ved._42 = ved._43 = 0; pro = jp; }
-
+    D3DMATRIX lume = {}, ved, pro; lume._11 = lume._22 = lume._33 = lume._44 = 1; Matrici(d, dr, sus, fata, vw, np, fp, ved, pro);
     D3DMATRIX vl, vv, vp; d->GetTransform(D3DTS_WORLD, &vl); d->GetTransform(D3DTS_VIEW, &vv); d->GetTransform(D3DTS_PROJECTION, &vp);
     IDirect3DStateBlock9* stare = nullptr; if (FAILED(d->CreateStateBlock(D3DSBT_ALL, &stare)) || !stare) return;
     d->SetTransform(D3DTS_WORLD, &lume); d->SetTransform(D3DTS_VIEW, &ved); d->SetTransform(D3DTS_PROJECTION, &pro);
-    d->SetVertexShader(nullptr); d->SetPixelShader(nullptr); d->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-    static const DWORD R[][2] = { { D3DRS_LIGHTING, FALSE }, { D3DRS_FOGENABLE, FALSE }, { D3DRS_ZENABLE, TRUE }, { D3DRS_ZWRITEENABLE, FALSE }, { D3DRS_ZFUNC, D3DCMP_LESSEQUAL }, { D3DRS_ALPHABLENDENABLE, TRUE }, { D3DRS_BLENDOP, D3DBLENDOP_ADD }, { D3DRS_SEPARATEALPHABLENDENABLE, FALSE },
-        { D3DRS_SRCBLEND, D3DBLEND_SRCALPHA }, { D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA }, { D3DRS_ALPHATESTENABLE, FALSE }, { D3DRS_STENCILENABLE, FALSE }, { D3DRS_CULLMODE, D3DCULL_NONE }, { D3DRS_FILLMODE, D3DFILL_SOLID }, { D3DRS_SHADEMODE, D3DSHADE_GOURAUD }, { D3DRS_SPECULARENABLE, FALSE }, { D3DRS_COLORVERTEX, TRUE },
-        { D3DRS_COLORWRITEENABLE, 7 }, { D3DRS_SRGBWRITEENABLE, FALSE }, { D3DRS_CLIPPLANEENABLE, 0 }, { D3DRS_SCISSORTESTENABLE, FALSE }, { D3DRS_VERTEXBLEND, D3DVBF_DISABLE }, { D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE } };
-    for (auto& r : R) d->SetRenderState((D3DRENDERSTATETYPE)r[0], r[1]);
-    static const DWORD T[][2] = { { D3DTSS_COLOROP, D3DTOP_MODULATE }, { D3DTSS_COLORARG1, D3DTA_TEXTURE }, { D3DTSS_COLORARG2, D3DTA_DIFFUSE }, { D3DTSS_ALPHAOP, D3DTOP_MODULATE }, { D3DTSS_ALPHAARG1, D3DTA_TEXTURE }, { D3DTSS_ALPHAARG2, D3DTA_DIFFUSE }, { D3DTSS_TEXCOORDINDEX, 0 }, { D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE }, { D3DTSS_RESULTARG, D3DTA_CURRENT } };
-    for (auto& r : T) d->SetTextureStageState(0, (D3DTEXTURESTAGESTATETYPE)r[0], r[1]);
-    d->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE); d->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    Stari(d); d->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
     static const DWORD S[][2] = { { D3DSAMP_MINFILTER, D3DTEXF_LINEAR }, { D3DSAMP_MAGFILTER, D3DTEXF_LINEAR }, { D3DSAMP_MIPFILTER, D3DTEXF_LINEAR }, { D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP }, { D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP }, { D3DSAMP_MIPMAPLODBIAS, 0 }, { D3DSAMP_MAXMIPLEVEL, 0 }, { D3DSAMP_SRGBTEXTURE, 0 } };
     for (auto& r : S) d->SetSamplerState(0, (D3DSAMPLERSTATETYPE)r[0], r[1]);
     d->SetTexture(0, gTex);
@@ -222,15 +230,36 @@ static void __cdecl DupaEfecte()
     __except (EXCEPTION_EXECUTE_HANDLER) { gOprit = true; Scrie("eroare, ninsoarea s-a oprit", GetExceptionCode()); }
 }
 
+// Dupa cladiri, inainte de umbre: stratul de zapada
+static Fara gCladiri, gIarbaJoc; static bool gFaraSol, gSolBun;
+static void __cdecl DupaCladiri()
+{
+    gCladiri();
+    if (gFaraSol) return;
+    __try { DeseneazaSol(); gSolBun = true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { gFaraSol = true; Scrie("eroare, stratul de zapada s-a oprit", GetExceptionCode()); }
+}
+// Firele de iarba verde ale jocului nu cresc prin zapada
+static void __cdecl Iarba() { if (!gSolBun || gFaraSol || !Iarna()) gIarbaJoc(); }
+
+static bool Schimba(DWORD de, DWORD lung, DWORD tinta, Fara noua, Fara& veche)
+{
+    MEMORY_BASIC_INFORMATION m; if (!VirtualQuery((void*)de, &m, sizeof m) || m.State != MEM_COMMIT || (m.Protect & (PAGE_NOACCESS | PAGE_GUARD)) || (BYTE*)m.BaseAddress + m.RegionSize < (BYTE*)de + lung + 8) return false;
+    for (DWORD a = de; a < de + lung; a++)
+    {
+        if (La<BYTE>(a) != 0xE8 || a + 5 + La<DWORD>(a + 1) != tinta) continue;
+        DWORD v; if (!VirtualProtect((void*)a, 5, PAGE_EXECUTE_READWRITE, &v)) return false;
+        veche = (Fara)tinta; La<DWORD>(a + 1) = (DWORD)noua - (a + 5); VirtualProtect((void*)a, 5, v, &v); FlushInstructionCache(GetCurrentProcess(), (void*)a, 5); return true;
+    }
+    return false;
+}
 static bool Leaga()
 {
-    MEMORY_BASIC_INFORMATION m; if (!VirtualQuery((void*)EFECTE, &m, sizeof m) || m.State != MEM_COMMIT || (m.Protect & (PAGE_NOACCESS | PAGE_GUARD)) || (BYTE*)m.BaseAddress + m.RegionSize < (BYTE*)EFECTE + 0x200) return false;
-    for (DWORD t : TINTE) for (DWORD a = EFECTE; a < EFECTE + 0xC0; a++)
+    for (DWORD t : TINTE) if (Schimba(EFECTE, 0xC0, t, DupaEfecte, gOriginal))
     {
-        if (La<BYTE>(a) != 0xE8 || a + 5 + La<DWORD>(a + 1) != t) continue;
-        DWORD v; if (!VirtualProtect((void*)a, 5, PAGE_EXECUTE_READWRITE, &v)) return false;
-        gOriginal = (Fara)t; La<DWORD>(a + 1) = (DWORD)&DupaEfecte - (a + 5); VirtualProtect((void*)a, 5, v, &v); FlushInstructionCache(GetCurrentProcess(), (void*)a, 5);
-        Scrie("legata dupa", t); return true;
+        Scrie("legata dupa", t);
+        if (!Schimba(0x53DF40, 0x230, 0x553AA0, DupaCladiri, gCladiri)) Scrie("stratul de zapada nu s-a putut lega"); else Schimba(0x53DF40, 0x230, 0x5DBAE0, Iarba, gIarbaJoc);
+        return true;
     }
     return false;
 }
