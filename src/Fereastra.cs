@@ -24,6 +24,8 @@ namespace UrbanRomania
     {
         const string Titlu = "Urban Romania RP", Pagina = "https://launcher.urban/";
         static readonly Regex NumeBun = new Regex("^[A-Z][a-z]{1,}_[A-Z][a-z]{1,}$");
+        // Oprit de la 0.2.6: ecran negru in joc la 0.2.5, cauza inca neconfirmata
+        static readonly bool TexturiSol = false;
         static readonly string[] Niveluri = { "low", "medium", "puternic" };
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 << 20 };
@@ -250,7 +252,7 @@ namespace UrbanRomania
             var joc = Joc();
             await Task.Run(() =>
             {
-                if (nivel != "puternic") { Texturi.Scoate(joc); return; }
+                if (!TexturiSol || nivel != "puternic") { Texturi.Scoate(joc); return; }
                 try { var cate = Texturi.Pune(joc, spune, oprire.Token); if (cate >= 0) Jurnal.Scrie("texturi de sol: " + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
                 catch (IOException e) { Jurnal.Scrie("texturi: " + e); }      // jocul merge si fara ele
             });
