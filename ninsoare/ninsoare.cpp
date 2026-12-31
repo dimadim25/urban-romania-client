@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <initializer_list>
 
 typedef void(__cdecl* Fara)();
 typedef float(__cdecl* SolLa)(float, float, float, bool*, void**);
