@@ -32,17 +32,23 @@ static V3 operator*(V3 a, float k) { return { a.x * k, a.y * k, a.z * k }; }
 static float Dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static float Lin(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 static float Neted(float a, float b, float x) { x = Lin((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+// Calculele de mai jos se fac de zeci de mii de ori pe cadru: rotunjire si sinus rapide
+static inline float Jos(float x) { int i = (int)x; return (float)(i - (x < i)); }
+static float gSin[1024];
+static inline float Sin(float x) { return gSin[(int)(x * 162.97466f + 1048576.f) & 1023]; }
 static float Zar() { return rand() / (float)RAND_MAX; }
 
 struct Fulg { float x, y, z, cade, raza, faza, ritm; BYTE forma; };
 struct Strat { int cati; float lat, inalt, r0, r1, alfa; Fulg* f; };
-static Strat gStrat[2] = {
-    { 5200, 40.f, 26.f, .011f, .026f, .92f, nullptr },             // aproape: fulgi mici, clari
-    { 5200, 150.f, 60.f, .035f, .075f, .60f, nullptr },            // departe: da adancime
+static const int STRATURI = 3;
+static Strat gStrat[STRATURI] = {
+    { 2000, 14.f, 10.f, .008f, .017f, .95f, nullptr },             // langa camera: fulgi mici, clari
+    { 9500, 42.f, 24.f, .017f, .042f, .95f, nullptr },             // in jur
+    { 11000, 130.f, 46.f, .060f, .125f, .80f, nullptr },           // departe: da adancime
 };
 struct Varf { float x, y, z; DWORD c; float u, v; };
 static Varf* gV;
-static const int MAXF = 10400;
+static const int MAXF = 22500;
 static IDirect3DTexture9* gTex;
 static IDirect3DDevice9* gTexDe;
 
@@ -74,7 +80,7 @@ static bool Afara(V3 p)
 static int __cdecl Aproape(const void* a, const void* b) { const int *p = (const int*)a, *q = (const int*)b; return (p[0] * p[0] + p[1] * p[1]) - (q[0] * q[0] + q[1] * q[1]); }
 static void Pregateste()
 {
-    srand(20261231);
+    srand(20261231); for (int i = 0; i < 1024; i++) gSin[i] = sinf(i * 6.2831853f / 1024);
     for (Strat& s : gStrat)
     {
         s.f = (Fulg*)malloc(sizeof(Fulg) * s.cati);
@@ -123,7 +129,7 @@ static float CatNinge(int v) { return v == 7 ? .42f : v == 12 ? 1.f : v == 15 ? 
 
 static void Deseneaza()
 {
-    static LARGE_INTEGER hz, ultim; static float tarie, viscol, timp; static V3 camVeche; static bool gata;
+    static LARGE_INTEGER hz, ultim; static float tarie, viscol, timp, dusX, dusY, cazut; static V3 camVeche; static bool gata;
     LARGE_INTEGER t; if (!hz.QuadPart) { QueryPerformanceFrequency(&hz); QueryPerformanceCounter(&ultim); }
     QueryPerformanceCounter(&t); float dt = (float)((t.QuadPart - ultim.QuadPart) / (double)hz.QuadPart); ultim = t; if (dt > .1f) dt = .1f; if (dt < 0) dt = 0;
 
@@ -144,30 +150,30 @@ static void Deseneaza()
     timp += dt;
     float rafala = .5f + .5f * sinf(timp * .31f) * sinf(timp * .17f + 1.3f), forta = .7f + .9f * rafala + viscol * (6.5f + 4.f * rafala), unghi = .8f + .35f * sinf(timp * .05f);
     V3 vant = { forta * cosf(unghi), forta * sinf(unghi), 0 };
+    dusX += vant.x * dt; dusY += vant.y * dt; cazut += dt * (1 + viscol * .5f); if (cazut > 15000.f) cazut = 0; if (dusX > 15000.f) dusX = 0; if (dusY > 15000.f) dusY = 0; if (timp > 5000.f) timp = 0;
     float ora = La<BYTE>(0xB70153) + La<BYTE>(0xB70152) / 60.f, zi = Neted(5.5f, 7.5f, ora) * (1 - Neted(18.5f, 20.5f, ora)), lum = .46f + .54f * zi;
     DWORD cul = ((DWORD)(246 * lum) << 16) | ((DWORD)(249 * lum) << 8) | (DWORD)(255 * (lum + (1 - lum) * .12f));
 
     int n = 0;
-    for (int q = 0; q < 2; q++)
+    for (int q = 0; q < STRATURI; q++)
     {
-        Strat& s = gStrat[q]; int cati = (int)(s.cati * Lin(tarie / 1.45f)); float jl = s.lat / 2, ji = s.inalt / 2;
+        const Strat& s = gStrat[q]; const bool departe = q == STRATURI - 1; const float il = 1 / s.lat, ii = 1 / s.inalt, wz = -(1 + viscol * .5f); int cati = (int)(s.cati * Lin(tarie / 1.45f)); float jl = s.lat / 2, ji = s.inalt / 2;
         for (int i = 0; i < cati && n < MAXF * 6; i++)
         {
-            Fulg& f = s.f[i]; float a = f.faza + timp * f.ritm;
-            V3 v = { vant.x + .35f * sinf(a), vant.y + .35f * cosf(a * .83f), -f.cade * (1 + viscol * .5f) };
-            f.x = fmodf(f.x + v.x * dt, s.lat); f.y = fmodf(f.y + v.y * dt, s.lat); f.z = fmodf(f.z + v.z * dt, s.inalt);
             // fulgii stau in lume si se repeta in cuburi; se ia copia cea mai apropiata de camera
-            V3 r = { f.x - cam.x, f.y - cam.y, f.z - cam.z };
-            r.x -= s.lat * floorf(r.x / s.lat + .5f); r.y -= s.lat * floorf(r.y / s.lat + .5f); r.z -= s.inalt * floorf(r.z / s.inalt + .5f);
+            const Fulg& f = s.f[i]; float a = f.faza + timp * f.ritm, sa = Sin(a), ca = Sin(a * .83f + 1.57f);
+            V3 r = { f.x + dusX + .30f * sa - cam.x, f.y + dusY + .30f * ca - cam.y, f.z - f.cade * cazut - cam.z };
+            r.x -= s.lat * Jos(r.x * il + .5f); r.y -= s.lat * Jos(r.y * il + .5f); r.z -= s.inalt * Jos(r.z * ii + .5f);
             float ad = Dot(r, fata); if (ad < .35f) continue;
-            float lx = Dot(r, dr) / (ad * vw[0]), ly = Dot(r, sus) / (ad * vw[1]); if (fabsf(lx) > 1.06f || fabsf(ly) > 1.06f) continue;
+            float lx = Dot(r, dr), ly = Dot(r, sus), mx = ad * vw[0] * 1.04f, my = ad * vw[1] * 1.04f; if (lx > mx || lx < -mx || ly > my || ly < -my) continue;
+            V3 v = { vant.x + .3f * f.ritm * ca, vant.y - .3f * f.ritm * sa, f.cade * wz };
             float dist = sqrtf(Dot(r, r)), al = s.alfa * (1 - Neted(.72f, 1.f, sqrtf(r.x * r.x + r.y * r.y) / jl)) * (1 - Neted(.75f, 1.f, fabsf(r.z) / ji));
-            al *= q ? Neted(13.f, 24.f, dist) : Neted(.45f, 1.6f, dist);
-            if (al < .02f || (!q && !Afara(cam + r))) continue;
-            // urma: cat se misca fulgul fata de camera intr-o clipa
-            V3 w = v - mers; float wx = Dot(w, dr), wy = Dot(w, sus), wl = sqrtf(wx * wx + wy * wy), lung = wl * .0085f; if (lung > .30f) lung = .30f;
+            al *= departe ? Neted(13.f, 24.f, dist) : q ? Neted(1.2f, 3.5f, dist) : Neted(.4f, 1.2f, dist);
+            if (al < .02f || (!departe && !Afara(cam + r))) continue;
+            // urma: cat se misca fulgul pe ecran intr-o clipa; la viteza, fulgii vin din centru spre margini
+            V3 w = v - mers; float ap = Dot(w, fata) / ad, wx = Dot(w, dr) - lx * ap, wy = Dot(w, sus) - ly * ap, wl = sqrtf(wx * wx + wy * wy), lung = wl * .0085f; if (lung > .30f) lung = .30f;
             float raza = f.raza, minim = dist * vw[1] * .0011f; if (raza < minim) { al *= .35f + .65f * raza / minim; raza = minim; }      // cel putin un pixel
-            float ux, uy; if (lung > raza * .5f && wl > .01f) { ux = wx / wl; uy = wy / wl; al *= .45f + .55f * raza / (raza + lung); } else { ux = cosf(a); uy = sinf(a); lung = 0; }
+            float ux, uy; if (lung > raza * .5f && wl > .01f) { ux = wx / wl; uy = wy / wl; al *= .45f + .55f * raza / (raza + lung); } else { ux = ca; uy = sa; float l = sqrtf(ca * ca + sa * sa); if (l > .05f) { ux /= l; uy /= l; } else { ux = 1; uy = 0; } lung = 0; }
             V3 A = (dr * ux + sus * uy) * (raza + lung), B = (dr * -uy + sus * ux) * raza, p = r;
             float u0 = (f.forma & 1) * .5f + .01f, v0 = (f.forma >> 1) * .5f + .01f, u1 = u0 + .48f, v1 = v0 + .48f; DWORD c = ((DWORD)(255 * Lin(al)) << 24) | cul;
             V3 e[4] = { p - A - B, p + A - B, p + A + B, p - A + B }; float U[4] = { u0, u1, u1, u0 }, W[4] = { v0, v0, v1, v1 }; static const int ord[6] = { 0, 1, 2, 0, 2, 3 };

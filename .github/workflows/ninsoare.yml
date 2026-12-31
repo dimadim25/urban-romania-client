@@ -17,7 +17,7 @@ jobs:
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x86
           cd ninsoare
-          cl /nologo /std:c++17 /O2 /MT /W3 /EHsc /LD ninsoare.cpp /Fe:ninsoare.asi > compilare.log 2>&1
+          cl /nologo /std:c++17 /O2 /fp:fast /MT /W3 /EHsc /LD ninsoare.cpp /Fe:ninsoare.asi > compilare.log 2>&1
           cl /nologo /std:c++17 /O2 /MT /W3 /EHsc proba.cpp /Fe:proba.exe /link /BASE:0x400000 /FIXED /DYNAMICBASE:NO /NXCOMPAT:NO >> compilare.log 2>&1
           exit /b 0
       - name: Proba in simulator
@@ -30,7 +30,7 @@ jobs:
           "cod $($p.ExitCode)" | Add-Content raport.txt; if (Test-Path ninsoare.log) { Get-Content ninsoare.log | Add-Content raport.txt }
           (Get-Content raport.txt) -join ' | ' | ForEach-Object { "::notice::$_" }
           Add-Type -AssemblyName System.Drawing
-          Get-ChildItem *.bmp | ForEach-Object { $b = [System.Drawing.Image]::FromFile($_.FullName); $b.Save(($_.FullName -replace 'bmp$', 'png')); $b.Dispose() }
+          Get-ChildItem *.bmp | ForEach-Object { $b = [System.Drawing.Image]::FromFile($_.FullName); $b.Save(($_.FullName -replace 'bmp$', 'png'), [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }
           exit 0
       - name: Publicare
         shell: bash
