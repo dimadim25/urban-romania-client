@@ -10,6 +10,7 @@ Ai nevoie de Windows 10 sau 11 și de GTA San Andreas 1.0, cumpărat de tine.
 3. Scrie numele (Prenume_Nume) și apasă **JOACA**. Intri direct pe server, iar actualizările se fac singure.
 
 GTA-ul tău original rămâne neatins.
+La grafica puternică, launcherul detaliază texturile de sol în copie și mărește memoria de texturi din `gta_sa.exe` al copiei de la 50 la 256 MB. Alt nivel grafic le pune la loc.
 Programul nu are semnătură digitală, deci Windows poate afișa un avertisment. Sumele SHA-256 sunt lângă fiecare versiune.
 
 ## Pentru dezvoltatori

@@ -127,5 +127,48 @@ _ = Task.Run(async () => { var q = await fals.ReceiveAsync(); var a = q.Buffer.C
 var sv = await Server.Intreaba("127.0.0.1", portFals); Ok("jucatori online", sv.pornit && sv.online == 7 && sv.maxim == 50);
 Ok("server oprit", !(await Server.Intreaba("127.0.0.1", 1)).pornit && !Server.Citeste(new byte[5]).pornit);
 if (args.Length > 1) { var a = args[1].Split(':'); var v = await Server.Intreaba(a[0], int.Parse(a[1])); Ok($"serverul real: {v.online} din {v.maxim}", v.pornit); }
+
+// ---- Texturile de sol: un joc fals cu gta3.img, un TXD cu drum, zid si o textura cu transparenta
+{
+    var jt = Directory.CreateTempSubdirectory("tex").FullName; Directory.CreateDirectory(Path.Combine(jt, "models"));
+    var ex = Exe(0x5B8E68, 0x008A5A80); void E32(uint a, uint v) => BitConverter.GetBytes(v).CopyTo(ex, (int)(a - 0x401000 + 0x400));
+    ex[0x5B8E64 - 0x401000 + 0x400] = 0xC7; ex[0x5B8E65 - 0x401000 + 0x400] = 0x05; E32(0x5B8E66, 0x008A5A80); E32(0x5B8E6A, 0x3200000);
+    File.WriteAllBytes(Path.Combine(jt, "gta_sa.exe"), ex);
+    byte[] Bucata(uint id, byte[] d) => BitConverter.GetBytes(id).Concat(BitConverter.GetBytes(d.Length)).Concat(BitConverter.GetBytes(0x1803FFFF)).Concat(d).ToArray();
+    byte[] Tex(string nume, int l, int h, int niv, byte steag)
+    {
+        var a = new byte[88]; BitConverter.GetBytes(9).CopyTo(a, 0); BitConverter.GetBytes(0x1106).CopyTo(a, 4); System.Text.Encoding.ASCII.GetBytes(nume).CopyTo(a, 8);
+        BitConverter.GetBytes(0x8200).CopyTo(a, 72); BitConverter.GetBytes(0x31545844).CopyTo(a, 76); BitConverter.GetBytes((ushort)l).CopyTo(a, 80); BitConverter.GetBytes((ushort)h).CopyTo(a, 82);
+        a[84] = 16; a[85] = (byte)niv; a[86] = 4; a[87] = steag; IEnumerable<byte> d = a;
+        for (var n = 0; n < niv; n++)
+        {
+            int nl = l >> n, nh = h >> n; var px = new float[nl * nh * 3];
+            for (var i = 0; i < px.Length; i++) { int x = i / 3 % nl; px[i] = x > nl / 2 && x < nl / 2 + nl / 16 ? (i % 3 == 2 ? 60 : 190) : 90 + (x * 7 + i / 3 / nl * 13) % 20; }
+            var z = Texturi.Codeaza(px, nl, nh); d = d.Concat(BitConverter.GetBytes(z.Length)).Concat(z);
+        }
+        return Bucata(0x15, Bucata(1, d.ToArray()).Concat(Bucata(3, new byte[0])).ToArray());
+    }
+    byte[] Dict(params byte[][] t) => Bucata(0x16, Bucata(1, new byte[] { (byte)t.Length, 0, 2, 0 }).Concat(t.SelectMany(x => x)).Concat(Bucata(3, new byte[0])).ToArray());
+    var fisiereImg = new (string n, byte[] d)[] { ("drum.txd", Dict(Tex("Tar_1line256HV", 256, 256, 7, 8), Tex("brickwall", 128, 128, 6, 8), Tex("grassfence", 128, 128, 6, 8), Tex("roadalfa", 128, 128, 6, 9))),
+        ("casa.dff", new byte[5000]), ("zid.txd", Dict(Tex("brick", 64, 64, 5, 8))), ("iarba.txd", Dict(Tex("Grass_128HV", 128, 64, 1, 8))), ("stricat.txd", BitConverter.GetBytes(0x16).Concat(new byte[] { 255, 255, 255, 127 }).Concat(new byte[100]).ToArray()) };
+    var img = new MemoryStream(); img.Write(System.Text.Encoding.ASCII.GetBytes("VER2")); img.Write(BitConverter.GetBytes(fisiereImg.Length)); uint sec = 1;
+    foreach (var (n, d) in fisiereImg) { var ss = (ushort)((d.Length + 2047) / 2048); img.Write(BitConverter.GetBytes(sec)); img.Write(BitConverter.GetBytes(ss)); img.Write(new byte[2]); var nm = new byte[24]; System.Text.Encoding.ASCII.GetBytes(n).CopyTo(nm, 0); img.Write(nm); sec += ss; }
+    foreach (var (n, d) in fisiereImg) { img.SetLength((img.Length + 2047) / 2048 * 2048); img.Position = img.Length; img.Write(d); } img.SetLength((img.Length + 2047) / 2048 * 2048);
+    var ci = Path.Combine(jt, "models/gta3.img"); File.WriteAllBytes(ci, img.ToArray()); string Ps() => Nucleu.Sha256(ci) + Nucleu.Sha256(Path.Combine(jt, "gta_sa.exe")); var ps0 = Ps();
+    byte[] Iesire(int i) { var b = File.ReadAllBytes(ci); return b.AsSpan((int)BitConverter.ToUInt32(b, 8 + i * 32) * 2048, BitConverter.ToUInt16(b, 12 + i * 32) * 2048).ToArray(); }
+    var cate = Texturi.Pune(jt, (_, _) => { }, default); var t0d = Iesire(0); int pt = 12 + 12 + 4;
+    Ok("texturi de sol: " + cate, cate == 2 && Texturi.Puse(jt) && Texturi.Pune(jt, (_, _) => { }, default) == -1);
+    Ok("drumul este 512, cu 8 marimi", BitConverter.ToUInt16(t0d, pt + 24 + 80) == 512 && t0d[pt + 24 + 85] == 8 && BitConverter.ToUInt32(t0d, pt + 24 + 88) == 512 * 512 / 2);
+    // toate bucatile se citesc cap la cap, iar zidul a ramas identic
+    var nr = 0; var zid = false; int q0 = 12, sf = 12 + (int)BitConverter.ToUInt32(t0d, 4);
+    while (q0 < sf) { var mm = 12 + (int)BitConverter.ToUInt32(t0d, q0 + 4); if (BitConverter.ToUInt32(t0d, q0) == 0x15) { nr++; var o = q0 + 24 + 88; for (var k = t0d[q0 + 24 + 85]; k > 0; k--) o += 4 + (int)BitConverter.ToUInt32(t0d, o); if (o + 12 != q0 + mm) nr += 100; } if (t0d.AsSpan(q0, mm).SequenceEqual(Tex("brickwall", 128, 128, 6, 8))) zid = true; q0 += mm; }
+    Ok("TXD-ul se citeste corect", nr == 4 && q0 == sf && zid);
+    Ok("celelalte fisiere neatinse", Iesire(1).Take(5000).All(x => x == 0) && Iesire(2).AsSpan(0, fisiereImg[2].d.Length).SequenceEqual(fisiereImg[2].d));
+    Ok("memoria jocului marita", BitConverter.ToUInt32(File.ReadAllBytes(Path.Combine(jt, "gta_sa.exe")), 0x5B8E6A - 0x401000 + 0x400) == 0x10000000);
+    Texturi.Scoate(jt); Ok("revenire exact la original", Ps() == ps0 && !Texturi.DeScos(jt));
+    var opr = new CancellationTokenSource(); try { Texturi.Pune(jt, (_, p) => { if (p > 0) opr.Cancel(); else opr.Cancel(); }, opr.Token); Ok("oprire texturi", false); } catch (OperationCanceledException) { Ok("oprit la jumatate: totul ca la inceput", Ps() == ps0 && !Texturi.DeScos(jt)); }
+    E32(0x5B8E6A, 0x1234); File.WriteAllBytes(Path.Combine(jt, "gta_sa.exe"), ex); var ps1 = Ps(); Ok("alt gta_sa.exe: nu atinge nimic", Texturi.Pune(jt, (_, _) => { }, default) == 0 && Ps() == ps1);
+    Directory.Delete(jt, true);
+}
 Console.WriteLine(picate == 0 ? "TOATE TESTELE AU TRECUT" : picate + " picate");
 return picate;

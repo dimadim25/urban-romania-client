@@ -19,6 +19,21 @@ namespace UrbanRomania
         static readonly string[] Necesare = { "gta_sa.exe", "data/gta.dat", "data/default.dat", "models/gta3.img", "models/gta_int.img", "anim/ped.ifp", "vorbisFile.dll", "text/american.gxt" };
         const string Semn = "UrbanRomania-copie.txt";
 
+        // Unde se afla in fisier o adresa din memoria programului
+        public static long? LocInFisier(Stream s, uint adresa)
+        {
+            var b = new byte[4];
+            uint C(long p, int n) { s.Position = p; b[0] = b[1] = b[2] = b[3] = 0; return s.Read(b, 0, n) == n ? BitConverter.ToUInt32(b, 0) : 0; }
+            var pe = C(0x3C, 4); if (C(pe, 4) != 0x4550) return null;
+            uint sectiuni = C(pe + 6, 2), optional = C(pe + 20, 2), baza = C(pe + 24 + 28, 4);
+            for (var i = 0; i < sectiuni; i++)
+            {
+                var t = pe + 24 + optional + i * 40; uint rva = C(t + 12, 4), marime = C(t + 16, 4), loc = C(t + 20, 4);
+                if (adresa >= baza + rva && adresa + 4 <= baza + rva + marime) return loc + (adresa - baza - rva);
+            }
+            return null;
+        }
+
         // Aceleasi adrese ca in plugin-sdk (shared/GameVersion.cpp)
         public static VersiuneGta Versiune(string exe)
         {

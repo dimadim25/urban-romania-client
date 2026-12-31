@@ -247,6 +247,13 @@ namespace UrbanRomania
             if (await ActualizeazaProgramul(m)) return;
             var nucleu = Creeaza(Joc()); var nivel = m.niveluri.ContainsKey(setari.nivel) ? setari.nivel : "medium"; var spune = Raportor();
             await Task.Run(() => nucleu.Actualizeaza(m, nivel, http, spune, oprire.Token));
+            var joc = Joc();
+            await Task.Run(() =>
+            {
+                if (nivel != "puternic") { Texturi.Scoate(joc); return; }
+                try { var cate = Texturi.Pune(joc, spune, oprire.Token); if (cate >= 0) Jurnal.Scrie("texturi de sol: " + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
+                catch (IOException e) { Jurnal.Scrie("texturi: " + e); }      // jocul merge si fara ele
+            });
             laZi = true; verificat = DateTime.UtcNow;
             Spune("Totul este la zi. Distractie placuta!", 100);
         }
