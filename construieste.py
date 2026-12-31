@@ -55,6 +55,10 @@ if "sampvoice.asi" in arhive:
     pachete["voce"] = [*((n, arhive[n]) for n in ("sampvoice.asi", "bass.dll", "bass_fx.dll")),
                        *din("d3dx.zip", lambda n: n in (X + "D3DX9_43.dll", X + "D3DCompiler_43.dll"), X), *lic("sampvoice", "bass", "microsoft-d3dx")]
     baza.append("voce")
+# Ninsoarea noastra (folderul ninsoare), compilata si probata de ninsoare.yml
+if "ninsoare.asi" in arhive:
+    pachete["vreme"] = [("ninsoare.asi", arhive["ninsoare.asi"])]
+    baza.append("vreme")
 manifest = {"format": 1, "versiune": eticheta, "pachete": [],
             # "ultra" ramane numai pentru programele pana la 0.1.4: WidescreenFix, SALodLights si LimitAdjuster inchideau sau blocau jocul
             "niveluri": {"low": baza, "medium": [*baza, "medium"], "puternic": [*baza, "puternic"], "ultra": [*baza, "medium"]}}

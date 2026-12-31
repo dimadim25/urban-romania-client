@@ -92,7 +92,7 @@ namespace UrbanRomania
             foreach (var f in new DirectoryInfo(joc).GetFiles().Where(f => new[] { ".asi", ".dll", ".exe" }.Contains(f.Extension.ToLowerInvariant())))
                 b.AppendLine(f.Name + " " + f.Length + " " + f.LastWriteTime.ToString("yyyy-MM-dd"));
             var doc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GTA San Andreas User Files");
-            foreach (var f in new[] { Path.Combine(doc, "cef", "client.log"), Path.Combine(doc, "cef", "debug.log"), Path.Combine(joc, "svlog.txt"), Path.Combine(joc, "modloader", "modloader.log") })
+            foreach (var f in new[] { Path.Combine(doc, "cef", "client.log"), Path.Combine(doc, "cef", "debug.log"), Path.Combine(joc, "svlog.txt"), Path.Combine(joc, "ninsoare.log"), Path.Combine(joc, "modloader", "modloader.log") })
             {
                 if (!File.Exists(f)) { b.AppendLine("== " + Path.GetFileName(f) + ": lipseste"); continue; }
                 b.AppendLine("== " + Path.GetFileName(f) + (File.GetLastWriteTime(f) < dupa ? " (VECHI, nescris la aceasta pornire)" : ""));

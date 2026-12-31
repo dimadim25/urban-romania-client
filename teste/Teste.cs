@@ -66,6 +66,7 @@ x = Clona(); x.pachete.Single(p => p.id == "medium").fisiere[0].sha256 = new str
 x = Clona(); x.format = 2; await Refuza("format nou", x);
 
 // Vocea: in ambele niveluri, iar bass.dll al SA-MP se intoarce la dezinstalare (verificat de testul final)
+Ok("ninsoarea este si la low", File.Exists(P("ninsoare.asi")));
 Ok("vocea este si la low", File.Exists(P("sampvoice.asi")) && File.Exists(P("bass_fx.dll")) && File.Exists(P("d3dx9_43.dll").Replace("d3dx9", "D3DX9")));
 await Act(m, "medium"); var iniMediu = File.ReadAllText(P("skygfx.ini")); await Act(m, "puternic");
 Ok("mediu -> puternic", File.Exists(P("data/colorcycle.dat")) && File.Exists(P("skygfx.asi")) && File.ReadAllText(P("skygfx.ini")) != iniMediu && File.ReadAllText(P("skygfx.ini")).Contains("envMapSize=1024"));
