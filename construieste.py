@@ -36,8 +36,15 @@ pachete = {
                ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()),
                *lic("silentpatch", "skygfx", "gpl-3")],
 }
+def repara(asi):
+    """SkyGFX 4.2b, ColourFilter_Mobile: 1/sqrt(r*r+g*g+b*b) da ecran negru cand ciclul zilei are culoarea 0.
+    divss xmm4,xmm0 -> xorps xmm4,xmm4; nop. Autorul permite modificarea: github.com/aap/skygfx/issues/44"""
+    vechi = bytes.fromhex("f30f5ee0" "f30f1015dc6e0310" "660f6ecb"); nou = bytes.fromhex("0f57e490" "f30f1015dc6e0310" "660f6ecb")
+    if asi.count(vechi) != 1: sys.exit("skygfx.asi nu este versiunea cunoscuta")
+    return asi.replace(vechi, nou)
+
 # Puternic: aceleasi moduri ca la mediu, alte setari si culorile noastre
-pachete["puternic"] = [(n, c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
+pachete["puternic"] = [(n, repara(c) if n == "skygfx.asi" else c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
     ("skygfx.ini", (R / "pachete/puternic/skygfx.ini").read_bytes()), ("data/colorcycle.dat", (R / "pachete/puternic/colorcycle.dat").read_bytes())]
 # Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
 baza = ["interfata"]
