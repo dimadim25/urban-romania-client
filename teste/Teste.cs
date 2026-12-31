@@ -56,17 +56,20 @@ File.WriteAllText(P("UrbanRomania/stare.json"), JsonSerializer.Serialize(st)); a
 Ok("trecere de la ultra 0.1.4", N().AlteModuri().SequenceEqual(new[] { "scripts/alt.asi" }) && File.Exists(P("skygfx.asi")) && N().Stare.pachete.Count == m.niveluri["medium"].Count);
 await Act(m, "low");
 
-var x = Clona(); x.pachete[1].sha256 = new string('0', 64); await Refuza("hash gresit", x);
-x = Clona(); x.pachete[1].fisiere[0].cale = "../afara.dll"; await Refuza("cale in afara jocului", x);
-x = Clona(); x.pachete[1].fisiere[0].cale = "C:/Windows/a.dll"; await Refuza("cale absoluta", x);
-x = Clona(); x.pachete[1].fisiere[0].cale = "GTA_SA.EXE"; await Refuza("gta_sa.exe protejat", x);
-x = Clona(); x.pachete[1].url = "http://127.0.0.1:8898/medium.zip"; await Refuza("alta sursa", x);
-x = Clona(); x.pachete[1].marime = 1000; await Refuza("prea mare", x);
-x = Clona(); x.pachete[1].fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
+var x = Clona(); x.pachete.Single(p => p.id == "medium").sha256 = new string('0', 64); await Refuza("hash gresit", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").fisiere[0].cale = "../afara.dll"; await Refuza("cale in afara jocului", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").fisiere[0].cale = "C:/Windows/a.dll"; await Refuza("cale absoluta", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").fisiere[0].cale = "GTA_SA.EXE"; await Refuza("gta_sa.exe protejat", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").url = "http://127.0.0.1:8898/medium.zip"; await Refuza("alta sursa", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").marime = 1000; await Refuza("prea mare", x);
+x = Clona(); x.pachete.Single(p => p.id == "medium").fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
 x = Clona(); x.format = 2; await Refuza("format nou", x);
 
 // Vocea: in ambele niveluri, iar bass.dll al SA-MP se intoarce la dezinstalare (verificat de testul final)
 Ok("vocea este si la low", File.Exists(P("sampvoice.asi")) && File.Exists(P("bass_fx.dll")) && File.Exists(P("d3dx9_43.dll").Replace("d3dx9", "D3DX9")));
+await Act(m, "medium"); var iniMediu = File.ReadAllText(P("skygfx.ini")); await Act(m, "puternic");
+Ok("mediu -> puternic", File.Exists(P("data/colorcycle.dat")) && File.Exists(P("skygfx.asi")) && File.ReadAllText(P("skygfx.ini")) != iniMediu && File.ReadAllText(P("skygfx.ini")).Contains("colorFilter=Mobile"));
+await Act(m, "medium"); Ok("puternic -> mediu", !File.Exists(P("data/colorcycle.dat")) && File.ReadAllText(P("skygfx.ini")) == iniMediu); await Act(m, "low");
 x = Clona(); x.pachete.RemoveAll(p => p.id == "voce"); x.niveluri["low"].Remove("voce"); await Act(x, "low"); Ok("fara voce", !File.Exists(P("sampvoice.asi")) && File.ReadAllText(P("bass.dll")) == "bass de la SA-MP");
 var voceZip = await http.GetByteArrayAsync(U + "voce.zip"); x = Clona(); x.pachete.Single(p => p.id == "voce").url = U + "nu-exista.zip";
 Nucleu.PachetInclus = id => id == "voce" ? voceZip : null; await Act(x, "low"); Ok("pachet inclus in launcherul de proba", File.Exists(P("sampvoice.asi"))); Nucleu.PachetInclus = _ => null;

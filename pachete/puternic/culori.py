@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Scrie data/colorcycle.dat pentru SkyGFX (colorFilter=Mobile): culorile noastre pe ora si vreme.
+Format citit de SkyGFX 4.2b: 23 de vremi x 8 ore, 12 numere pe rand (rosu, verde, albastru: r g b plus).
+SkyGFX imparte totul la 1.5, deci "neschimbat" inseamna 1.5 pe diagonala. Se aplica inaintea interfetei."""
+import pathlib, sys
+ORE = (0, 5, 6, 7, 12, 19, 20, 22)
+#        castig contrast saturatie  nuanta (r, g, b)
+ORA = {0: (1.20, 1.10, 1.12, (0.97, 0.98, 1.07)), 5: (1.18, 1.09, 1.10, (0.99, 0.98, 1.06)),
+       6: (1.15, 1.08, 1.12, (1.06, 0.99, 0.96)), 7: (1.12, 1.08, 1.12, (1.05, 1.00, 0.95)),
+       12: (1.10, 1.09, 1.14, (1.02, 1.00, 0.98)), 19: (1.12, 1.09, 1.16, (1.07, 0.99, 0.93)),
+       20: (1.15, 1.09, 1.14, (1.06, 0.98, 0.98)), 22: (1.20, 1.10, 1.12, (0.98, 0.98, 1.06))}
+INNORAT, PLOAIE = {4, 7, 12, 15}, {8, 9, 16}      # mai reci si mai putin colorate
+NEUTRU = {19, 20, 21, 22}                          # furtuna de nisip, sub apa, interioare
+PIVOT, L = 0.35, (0.299, 0.587, 0.114)
+
+def matrice(vreme, ora):
+    castig, contrast, sat, nuanta = ORA[ora]
+    if vreme in NEUTRU: castig, contrast, sat, nuanta = 1.15, 1.04, 1.05, (1, 1, 1)
+    elif vreme in INNORAT: sat -= 0.08; nuanta = tuple((n + m) / 2 for n, m in zip(nuanta, (0.98, 1, 1.03)))
+    elif vreme in PLOAIE: sat -= 0.12; contrast -= 0.02; nuanta = tuple((n + m) / 2 for n, m in zip(nuanta, (0.96, 1, 1.05)))
+    rand = []
+    for i in range(3):
+        k = castig * contrast * nuanta[i]
+        rand.append([k * (L[j] * (1 - sat) + (sat if i == j else 0)) for j in range(3)] + [PIVOT * (1 - contrast)])
+    return rand
+
+if __name__ == "__main__":
+    linii = [" ".join(f"{1.5 * x:.4f}" for r in matrice(v, o) for x in r) for v in range(23) for o in ORE]
+    pathlib.Path(sys.argv[1]).write_text("\r\n".join(linii) + "\r\n", newline="")

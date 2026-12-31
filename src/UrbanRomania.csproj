@@ -36,5 +36,6 @@
     <!-- numai la compilarea de proba: dotnet build -p:Proba=folder -->
     <EmbeddedResource Include="$(Proba)/manifest.json" LogicalName="proba-manifest.json" Condition="'$(Proba)' != ''" />
     <EmbeddedResource Include="$(Proba)/voce.zip" LogicalName="proba-voce.zip" Condition="'$(Proba)' != ''" />
+    <EmbeddedResource Include="$(Proba)/puternic.zip" LogicalName="proba-puternic.zip" Condition="'$(Proba)' != ''" />
   </ItemGroup>
 </Project>

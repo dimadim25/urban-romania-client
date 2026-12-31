@@ -24,6 +24,7 @@ namespace UrbanRomania
     {
         const string Titlu = "Urban Romania RP", Pagina = "https://launcher.urban/";
         static readonly Regex NumeBun = new Regex("^[A-Z][a-z]{1,}_[A-Z][a-z]{1,}$");
+        static readonly string[] Niveluri = { "low", "medium", "puternic" };
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 << 20 };
         readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromMinutes(60) };
@@ -59,7 +60,7 @@ namespace UrbanRomania
             }
             try { if (File.Exists(caleSetari)) setari = json.Deserialize<Setari>(File.ReadAllText(caleSetari)) ?? new Setari(); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException) { Jurnal.Scrie("setari: " + e.Message); }
-            if (setari.nivel != "low") setari.nivel = "medium";
+            if (Array.IndexOf(Niveluri, setari.nivel) < 0) setari.nivel = "medium";
             if (setari.nume == "") using (var k = Registry.CurrentUser.OpenSubKey(@"Software\SAMP")) if (k?.GetValue("PlayerName") is string n && NumeBun.IsMatch(n)) setari.nume = n;
             Load += async (s, e) => await PornesteWeb();
             HandleCreated += (s, e) => { var rotund = 2; try { DwmSetWindowAttribute(Handle, 33, ref rotund, 4); } catch (DllNotFoundException) { } };
@@ -113,7 +114,8 @@ namespace UrbanRomania
                 case "nume": setari.nume = V("nume"); Salveaza(); break;
                 case "nivel":
                     if (lucreaza || inJoc) break;
-                    setari.nivel = V("nivel") == "low" ? "low" : "medium"; laZi = false; Salveaza(); TrimiteStare();
+                    if (Array.IndexOf(Niveluri, V("nivel")) < 0) break;
+                    setari.nivel = V("nivel"); laZi = false; Salveaza(); TrimiteStare();
                     await Pregatire(false);
                     break;
                 case "alege": Alege(); break;
@@ -242,7 +244,7 @@ namespace UrbanRomania
             var m = await CitesteManifest();
             if (m.noutati.Count > 0) Trimite(new { fel = "noutati", lista = m.noutati });
             if (await ActualizeazaProgramul(m)) return;
-            var nucleu = Creeaza(Joc()); var nivel = setari.nivel; var spune = Raportor();
+            var nucleu = Creeaza(Joc()); var nivel = m.niveluri.ContainsKey(setari.nivel) ? setari.nivel : "medium"; var spune = Raportor();
             await Task.Run(() => nucleu.Actualizeaza(m, nivel, http, spune, oprire.Token));
             laZi = true;
             Spune("Totul este la zi. Distractie placuta!", 100);

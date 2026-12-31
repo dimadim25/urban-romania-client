@@ -36,6 +36,9 @@ pachete = {
                ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()),
                *lic("silentpatch", "skygfx", "gpl-3")],
 }
+# Puternic: aceleasi moduri ca la mediu, alte setari si culorile noastre
+pachete["puternic"] = [(n, c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
+    ("skygfx.ini", (R / "pachete/puternic/skygfx.ini").read_bytes()), ("data/colorcycle.dat", (R / "pachete/puternic/colorcycle.dat").read_bytes())]
 # Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
 baza = ["interfata"]
 if "sampvoice.asi" in arhive:
@@ -45,10 +48,10 @@ if "sampvoice.asi" in arhive:
     baza.append("voce")
 manifest = {"format": 1, "versiune": eticheta, "pachete": [],
             # "ultra" ramane numai pentru programele pana la 0.1.4: WidescreenFix, SALodLights si LimitAdjuster inchideau sau blocau jocul
-            "niveluri": {"low": baza, "medium": [*baza, "medium"], "ultra": [*baza, "medium"]}}
-vazute = set()
+            "niveluri": {"low": baza, "medium": [*baza, "medium"], "puternic": [*baza, "puternic"], "ultra": [*baza, "medium"]}}
 for id_, fisiere in pachete.items():
     z = O / f"{id_}.zip"
+    vazute = {c.lower() for alt, l in pachete.items() if alt != id_ and any({id_, alt} <= set(n) for n in manifest["niveluri"].values()) for c, _ in l}
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as a:
         for cale, continut in sorted(fisiere):
             if cale.lower() in vazute: sys.exit(f"DUBLURA: {cale}")

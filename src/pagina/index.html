@@ -56,11 +56,11 @@ label { display: block; font-size: 14px; color: var(--sters); margin-bottom: 6px
 #joaca:disabled { background: #303b63; color: #c3cdeb; cursor: default; }
 #joaca.mic { font-size: 22px; }
 
-#setari { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: 400px; padding: 26px 32px 20px; background: #0a1130; border-left: 1px solid var(--linie); overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+#setari { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: 400px; padding: 26px 32px 20px; background: #0a1130; border-left: 1px solid var(--linie); overflow: auto; display: flex; flex-direction: column; gap: 14px; }
 #setari h2 { font-size: 24px; font-weight: 800; } #setari h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
 #inapoi { position: absolute; top: 0; right: 0; width: 48px; height: 44px; display: grid; place-items: center; }
 #inapoi:hover { background: rgba(255,255,255,.12); }
-.nivel { display: block; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--linie); border-radius: 8px; margin-bottom: 8px; }
+.nivel { display: block; width: 100%; text-align: left; padding: 7px 14px; border: 1px solid var(--linie); border-radius: 8px; margin-bottom: 8px; }
 .nivel small { display: block; color: var(--sters); font-size: 14px; }
 .nivel:hover { border-color: #7386c4; } .nivel[aria-checked=true] { border-color: var(--galben); background: rgba(252,209,22,.08); }
 .cale { color: var(--sters); overflow-wrap: anywhere; font-size: 14px; user-select: text; }
@@ -88,7 +88,8 @@ label { display: block; font-size: 14px; color: var(--sters); margin-bottom: 6px
   <h2>Setari</h2>
   <div role="radiogroup" aria-label="Grafica"><h3>Grafica</h3>
     <button class="nivel" role="radio" data-nivel="low">Usoara<small>Pentru calculatoare mai slabe</small></button>
-    <button class="nivel" role="radio" data-nivel="medium">Medie<small>Lumini, umbre si reflexii mai bune</small></button></div>
+    <button class="nivel" role="radio" data-nivel="medium">Medie<small>Lumini, umbre si reflexii mai bune</small></button>
+    <button class="nivel" role="radio" data-nivel="puternic">Puternica<small>Pentru calculatoare bune, cu tot ce avem</small></button></div>
   <div><h3>GTA-ul tau</h3><p class="cale" id="sursa"></p><div class="rand"><button class="leg" id="alege2">Alege alt folder</button><button class="leg" id="curata" hidden>Scoate fisierele launcherului vechi</button></div></div>
   <div><h3>Jocul pentru server</h3><p class="cale" id="copia"></p><div class="rand"><button class="leg" id="repara">Verifica si repara</button><button class="leg" id="sterge">Sterge</button></div></div>
   <div><h3>Ceva nu merge?</h3><button class="leg" id="jurnal">Copiaza raportul</button></div>
