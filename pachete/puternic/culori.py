@@ -31,5 +31,8 @@ def matrice(vreme, ora):
     return rand
 
 if __name__ == "__main__":
-    linii = [" ".join(f"{1.5 * x:.4f}" for r in matrice(v, o) for x in r) for v in range(23) for o in ORE]
+    # SkyGFX scade 0.13 * (suma - 1.7) din randurile luminoase; punem inapoi, altfel umbrele se coloreaza
+    def rand(r):
+        r = [1.5 * x for x in r]; r[3] += 0.13 * max(0, sum(r[:3]) - 1.7); return r
+    linii = [" ".join(f"{x:.4f}" for r in matrice(v, o) for x in rand(r)) for v in range(23) for o in ORE]
     pathlib.Path(sys.argv[1]).write_text("\r\n".join(linii) + "\r\n", newline="")
