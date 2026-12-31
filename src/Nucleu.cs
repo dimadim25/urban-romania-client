@@ -23,8 +23,13 @@ namespace UrbanRomania
         public List<Fisier> fisiere { get; set; } = new List<Fisier>();
     }
 
+    public class ProgramPublicat { public string versiune { get; set; } = ""; public string url { get; set; } = ""; public string sha256 { get; set; } = ""; public long marime { get; set; } }
+    public class Noutate { public string data { get; set; } = ""; public string titlu { get; set; } = ""; public string text { get; set; } = ""; }
+
     public class Manifest
     {
+        public ProgramPublicat? program { get; set; }       // launcherul insusi; lipseste in versiunile pana la 0.1.5
+        public List<Noutate> noutati { get; set; } = new List<Noutate>();
         public int format { get; set; }
         public string versiune { get; set; } = "";
         public Dictionary<string, List<string>> niveluri { get; set; } = new Dictionary<string, List<string>>();

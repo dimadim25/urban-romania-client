@@ -18,12 +18,15 @@ jobs:
           python3 construieste.py test http://127.0.0.1:8899/
           python3 -m http.server 8899 --bind 127.0.0.1 --directory iesire >/dev/null 2>&1 &
           sleep 1
-          dotnet run --project teste src/Program.cs
+          dotnet run --project teste src/Fereastra.cs
       - name: Pachete si program
+        env:
+          SERVER: ${{ secrets.SERVER }}
         run: |
-          python3 construieste.py "$GITHUB_REF_NAME"
+          test -n "$SERVER"   # secretul SERVER = gazda:port
+          printf '%s' "$SERVER" > server.txt
           dotnet build src -c Release -o exe
-          cp exe/UrbanRomania.exe iesire/
+          python3 construieste.py "$GITHUB_REF_NAME"
           cd iesire && sha256sum * | tee SHA256SUMS.txt
       - name: Publicare
         env:

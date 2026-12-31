@@ -5,7 +5,9 @@
     <AssemblyName>UrbanRomania</AssemblyName>
     <RootNamespace>UrbanRomania</RootNamespace>
     <LangVersion>10</LangVersion>
-    <Version>0.1.5</Version>
+    <Version>0.2.0</Version>
+    <PlatformTarget>x86</PlatformTarget>
+    <ApplicationIcon>pagina/urban.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <DebugType>none</DebugType>
@@ -18,5 +20,18 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Net.Http" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" ExcludeAssets="all" GeneratePathProperty="true" />
+    <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.WinForms.dll" LogicalName="Microsoft.Web.WebView2.WinForms.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x86/native/WebView2Loader.dll" LogicalName="WebView2Loader.dll" />
+    <EmbeddedResource Include="pagina/index.html" LogicalName="index.html" />
+    <EmbeddedResource Include="../noutati.json" LogicalName="noutati.json" />
+    <EmbeddedResource Include="pagina/Roboto.ttf" LogicalName="Roboto.ttf" />
+    <!-- gazda:port; ramane in afara git-ului -->
+    <EmbeddedResource Include="../server.txt" LogicalName="server.txt" Condition="Exists('../server.txt')" />
   </ItemGroup>
 </Project>

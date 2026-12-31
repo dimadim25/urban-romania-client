@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Urban Romania RP</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'">
+<style>
+@font-face { font-family: Urban; src: url(Roboto.ttf); font-weight: 100 900; font-stretch: 75% 100%; }
+:root { --noapte: #050a24; --text: #f4f7fb; --sters: #b3bfdc; --galben: #fcd116; --rosu: #ff5a68; --verde: #4fdc8b; --linie: rgba(200,214,255,.18); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font: 400 15px/1.45 Urban, "Segoe UI", sans-serif; color: var(--text); background: var(--noapte); user-select: none; cursor: default; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--galben); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#scena { position: fixed; inset: 0; width: 100%; height: 100%; }
+#umbra { position: fixed; inset: 0; background: linear-gradient(90deg, rgba(5,10,36,.94) 0, rgba(5,10,36,.86) 38%, transparent 62%), linear-gradient(0deg, rgba(5,8,24,.95) 0, rgba(5,8,24,.82) 24%, transparent 40%); }
+.masina { animation: trece linear infinite; }
+@keyframes trece { from { transform: translateX(-80px); } to { transform: translateX(1200px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+#bara { position: fixed; inset: 0 0 auto; height: 44px; z-index: 5; display: flex; justify-content: flex-end; }
+#bara button { width: 48px; height: 44px; display: grid; place-items: center; }
+#bara button:hover { background: rgba(255,255,255,.12); }
+#bara #inchide:hover { background: #d22b3c; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+#marca { position: fixed; left: 48px; top: 54px; display: flex; gap: 20px; align-items: center; }
+#marca svg { width: 92px; height: 92px; }
+#marca h1 { font-size: 46px; line-height: 1; font-weight: 900; font-stretch: 85%; letter-spacing: -.5px; }
+#marca p { margin-top: 8px; color: var(--sters); display: flex; align-items: center; gap: 8px; font-size: 16px; }
+#marca i { width: 9px; height: 9px; border-radius: 50%; background: #7a86a6; }
+#marca i.da { background: var(--verde); } #marca i.nu { background: var(--rosu); }
+#marca b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+#stire { position: fixed; left: 48px; top: 196px; width: 440px; max-height: 246px; overflow: auto; scrollbar-width: thin; scrollbar-color: #51608c transparent; }
+#stire article { padding: 12px 0; border-top: 1px solid var(--linie); }
+#stire time { font-size: 13px; color: var(--sters); }
+#stire h2 { font-size: 18px; font-weight: 700; line-height: 1.3; }
+#stire p { color: #d5dcf0; margin-top: 3px; max-width: 54ch; }
+
+#jos { position: fixed; left: 48px; right: 48px; bottom: 34px; display: grid; grid-template-columns: 270px 1fr 268px; gap: 28px; align-items: end; }
+label { display: block; font-size: 14px; color: var(--sters); margin-bottom: 6px; }
+#nume { width: 100%; height: 58px; padding: 0 16px; font-size: 19px; font-weight: 600; border-radius: 10px; border: 1px solid rgba(200,214,255,.34); background: rgba(8,14,44,.82); user-select: text; }
+#nume::placeholder { color: #8e9abd; font-weight: 400; }
+#nume.gresit { border-color: var(--rosu); }
+#mesaj { min-height: 44px; display: flex; flex-direction: column; justify-content: flex-end; }
+#mesaj p { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+#mesaj.eroare p { color: #ffb3ba; }
+#mesaj div { display: flex; gap: 18px; margin-top: 6px; }
+.leg { padding: 4px 0; color: var(--galben); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.leg:hover { color: #ffe57a; }
+#setari .leg { padding: 2px 0; }
+#sina { height: 6px; border-radius: 3px; margin-top: 12px; background: rgba(200,214,255,.2); overflow: hidden; }
+#sina span { display: block; height: 100%; width: 0; background: var(--galben); transition: width .25s; }
+#joaca { height: 72px; width: 100%; border-radius: 10px; background: var(--galben); color: #0a1024; font-size: 30px; font-weight: 900; font-stretch: 85%; letter-spacing: .5px; transition: background .15s, transform .15s; }
+#joaca:hover { background: #ffe04d; } #joaca:active { transform: scale(.985); }
+#joaca:disabled { background: #303b63; color: #c3cdeb; cursor: default; }
+#joaca.mic { font-size: 22px; }
+
+#setari { position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: 400px; padding: 26px 32px 20px; background: #0a1130; border-left: 1px solid var(--linie); overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+#setari h2 { font-size: 24px; font-weight: 800; } #setari h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+#inapoi { position: absolute; top: 0; right: 0; width: 48px; height: 44px; display: grid; place-items: center; }
+#inapoi:hover { background: rgba(255,255,255,.12); }
+.nivel { display: block; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--linie); border-radius: 8px; margin-bottom: 8px; }
+.nivel small { display: block; color: var(--sters); font-size: 14px; }
+.nivel:hover { border-color: #7386c4; } .nivel[aria-checked=true] { border-color: var(--galben); background: rgba(252,209,22,.08); }
+.cale { color: var(--sters); overflow-wrap: anywhere; font-size: 14px; user-select: text; }
+.rand { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+#setari button:disabled { opacity: .45; cursor: default; }
+#versiune { margin-top: auto; color: var(--sters); font-size: 13px; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo-urban" viewBox="0 0 120 120"><path d="M60 4l48 15v41c0 28-20 46-48 56C32 106 12 88 12 60V19z" fill="#0a1024" stroke="#f4f7fb" stroke-width="4"/><path d="M26 74V44l16-9v39z" fill="#2f6bff"/><path d="M47 74V24l13-8 13 8v50z" fill="#fcd116"/><path d="M78 74V35l16 9v30z" fill="#e01b33"/><path d="M54 32h4v5h-4zM62 32h4v5h-4zM54 43h4v5h-4zM62 43h4v5h-4zM54 54h4v5h-4zM62 54h4v5h-4zM31 50h5v5h-5zM31 60h5v5h-5zM84 50h5v5h-5zM84 60h5v5h-5z" fill="#0a1024"/><path d="M24 80h72c-4 12-15 21-36 29-21-8-32-17-36-29z" fill="#f4f7fb"/><path d="M58 83h4l.6 6h-5.2zM57 92h6l.8 10-3.8 2-3.8-2z" fill="#0a1024"/></symbol></svg>
+<svg id="scena" viewBox="0 0 1080 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<div id="umbra"></div>
+<div id="bara">
+  <button id="roata" title="Setari" aria-label="Setari"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  <button id="mica" title="Minimizeaza" aria-label="Minimizeaza"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="inchide" title="Inchide" aria-label="Inchide"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<header id="marca"><svg><use href="#logo-urban"/></svg><div><h1>URBAN ROMANIA</h1><p><i id="punct"></i><span id="online">Intreb serverul</span></p></div></header>
+<main id="stire" tabindex="-1"></main>
+<section id="jos">
+  <div><label for="nume">Numele tau in joc</label><input id="nume" maxlength="24" placeholder="Andrei_Popescu" spellcheck="false" autocomplete="off"></div>
+  <div id="mesaj" role="status"><p id="text"></p><div><button class="leg" id="alege" hidden>Alege folderul</button><button class="leg" id="cumpara" hidden>Site-ul Rockstar</button><button class="leg" id="opreste" hidden>Opreste</button><button class="leg" id="copie" hidden>Copiaza raportul</button></div><div id="sina" hidden><span></span></div></div>
+  <button id="joaca" disabled>JOACA</button>
+</section>
+<aside id="setari" hidden aria-label="Setari">
+  <button id="inapoi" title="Inapoi" aria-label="Inapoi"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Setari</h2>
+  <div role="radiogroup" aria-label="Grafica"><h3>Grafica</h3>
+    <button class="nivel" role="radio" data-nivel="low">Usoara<small>Pentru calculatoare mai slabe</small></button>
+    <button class="nivel" role="radio" data-nivel="medium">Medie<small>Lumini, umbre si reflexii mai bune</small></button></div>
+  <div><h3>GTA-ul tau</h3><p class="cale" id="sursa"></p><div class="rand"><button class="leg" id="alege2">Alege alt folder</button><button class="leg" id="curata" hidden>Scoate fisierele launcherului vechi</button></div></div>
+  <div><h3>Jocul pentru server</h3><p class="cale" id="copia"></p><div class="rand"><button class="leg" id="repara">Verifica si repara</button><button class="leg" id="sterge">Sterge</button></div></div>
+  <div><h3>Ceva nu merge?</h3><button class="leg" id="jurnal">Copiaza raportul</button></div>
+  <p id="versiune"></p>
+</aside>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), trimite = (ce, x = {}) => window.chrome.webview.postMessage({ ce, ...x });
+const NUME = /^[A-Z][a-z]+_[A-Z][a-z]+$/;
+let s = { mesaj: "", tip: "", procent: 0, sursa: "", versiune: "Lipsa", nume: "", nivel: "medium" }, primul = true;
+
+function arata() {
+  const lipsa = !s.instalat && s.versiune !== "V10", eroare = s.tip === "eroare";
+  let t = s.mesaj;
+  if (!t && !s.instalat) t = s.versiune === "V10" ? "Am gasit GTA San Andreas. Il pregatesc intr-un folder separat, iar jocul tau ramane neatins."
+    : s.versiune === "Lipsa" ? "Nu am gasit GTA San Andreas pe acest calculator. Daca il ai, arata-mi folderul lui."
+    : s.versiune === "Noua" ? "GTA-ul gasit este o versiune mai noua. SA-MP merge numai cu versiunea 1.0 a jocului clasic. Daca o ai, alege folderul ei."
+    : "Nu recunosc versiunea acestui GTA. Este nevoie de GTA San Andreas 1.0.";
+  $("text").textContent = t + (s.lucreaza && s.procent > 0 ? " " + s.procent + "%" : "");
+  $("mesaj").className = eroare ? "eroare" : "";
+  $("alege").hidden = !lipsa || s.lucreaza; $("cumpara").hidden = s.instalat || s.versiune !== "Lipsa" || s.lucreaza;
+  $("opreste").hidden = !s.lucreaza; $("copie").hidden = !eroare || s.lucreaza;
+  $("sina").hidden = !s.lucreaza; $("sina").firstChild.style.width = s.procent + "%";
+  const b = $("joaca"); b.textContent = s.inJoc ? "ESTI IN JOC" : s.lucreaza ? "SE PREGATESTE" : s.instalat ? "JOACA" : "INSTALEAZA";
+  b.disabled = s.lucreaza || s.inJoc || lipsa; b.className = b.textContent.length > 10 ? "mic" : "";
+  if (primul) { $("nume").value = s.nume; primul = false; }
+  for (const n of document.querySelectorAll(".nivel")) { n.setAttribute("aria-checked", n.dataset.nivel === s.nivel); n.disabled = s.lucreaza || s.inJoc; }
+  $("sursa").textContent = s.sursa || "Negasit"; $("copia").textContent = s.instalat ? s.joc : "Inca nu este pregatit";
+  $("curata").hidden = !s.vechi;
+  for (const i of ["alege2", "curata"]) $(i).disabled = s.lucreaza || s.inJoc;
+  for (const i of ["repara", "sterge"]) $(i).disabled = s.lucreaza || s.inJoc || !s.instalat;
+  $("versiune").textContent = s.program ? "Launcher " + s.program : "";
+}
+function stiri(lista) {
+  $("stire").replaceChildren(...(lista || []).slice(0, 2).map(n => {
+    const a = document.createElement("article");
+    for (const [e, t] of [["time", n.data], ["h2", n.titlu], ["p", n.text]]) { const x = document.createElement(e); x.textContent = t; a.append(x); }
+    return a;
+  }));
+}
+window.chrome.webview.addEventListener("message", e => {
+  const m = e.data;
+  if (m.fel === "stare") { s = m; arata(); }
+  else if (m.fel === "noutati") stiri(m.lista);
+  else if (m.fel === "copiat") { $("jurnal").textContent = $("copie").textContent = "Copiat"; setTimeout(() => $("jurnal").textContent = $("copie").textContent = "Copiaza raportul", 2000); }
+  else if (m.fel === "server") {
+    $("punct").className = m.pornit ? "da" : "nu";
+    if (!m.pornit) $("online").textContent = "Serverul nu raspunde acum";
+    else { const b = document.createElement("b"); b.textContent = m.online + " din " + m.maxim; $("online").replaceChildren(b, " jucatori online"); }
+  }
+});
+$("nume").addEventListener("input", () => { const n = $("nume"); n.value = n.value.replace(/\s+/g, "_").replace(/[^A-Za-z_]/g, ""); n.classList.remove("gresit"); });
+$("nume").addEventListener("change", () => {
+  // andrei popescu devine Andrei_Popescu
+  const n = $("nume"); n.value = n.value.split("_").filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()).join("_"); trimite("nume", { nume: n.value });
+});
+$("nume").addEventListener("keydown", e => { if (e.key === "Enter") { $("nume").blur(); if (!$("joaca").disabled) $("joaca").click(); } });
+$("joaca").onclick = () => {
+  if (!s.instalat) return trimite("repara");
+  if (!NUME.test($("nume").value)) { $("nume").classList.add("gresit"); $("nume").focus(); s = { ...s, mesaj: "Scrie numele asa: Prenume_Nume, de exemplu Andrei_Popescu.", tip: "" }; return arata(); }
+  trimite("joaca", { nume: $("nume").value });
+};
+for (const [id, ce] of Object.entries({ mica: "mica", inchide: "inchide", alege: "alege", alege2: "alege", cumpara: "cumpara", opreste: "opreste", copie: "jurnal", jurnal: "jurnal", repara: "repara", sterge: "sterge", curata: "curata" })) $(id).onclick = () => trimite(ce);
+for (const n of document.querySelectorAll(".nivel")) n.onclick = () => trimite("nivel", { nivel: n.dataset.nivel });
+const panou = d => { $("setari").hidden = !d; (d ? $("inapoi") : $("roata")).focus({ focusVisible: false }); };
+$("roata").onclick = () => panou(true); $("inapoi").onclick = () => panou(false);
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("setari").hidden) panou(false); });
+addEventListener("mousedown", e => { if (e.button === 0 && e.clientY < 180 && !e.target.closest("button,input,#setari")) trimite("muta"); });
+
+// Orasul: blocuri, Casa Poporului si bulevardul, desenate aici
+(() => {
+  let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647, i = (a, b) => a + r() * (b - a);
+  const d = (x, y, l, h, c, o = 1) => `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${l}v${h}h${-l}z" fill="${c}" opacity="${o}"/>`;
+  let o = `<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060c2c"/><stop offset=".42" stop-color="#1a2f86"/><stop offset=".64" stop-color="#7a358c"/><stop offset=".8" stop-color="#f4783f"/></linearGradient>
+  <radialGradient id="z"><stop offset="0" stop-color="#ffbe6b" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a3c" stop-opacity="0"/></radialGradient>
+  <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a873"/><stop offset="1" stop-color="#ffdd9a"/></linearGradient></defs>
+  <path d="M0 0h1080v640H0z" fill="url(#c)"/><ellipse cx="770" cy="500" rx="430" ry="190" fill="url(#z)"/>`;
+  for (let k = 0; k < 90; k++) o += `<circle cx="${i(0, 1080).toFixed(0)}" cy="${i(0, 260).toFixed(0)}" r="${i(.5, 1.3).toFixed(1)}" fill="#fff" opacity="${i(.25, .8).toFixed(2)}"/>`;
+  for (let x = -10; x < 1090;) { const l = i(30, 62), h = i(50, 130); o += d(x, 500 - h, l, h, "#54307c", .75); x += l + i(0, 8); }
+  // Casa Poporului
+  const cx = 780;
+  for (const [l, y, h] of [[360, 442, 58], [280, 412, 32], [196, 380, 34], [120, 350, 32]]) {
+    o += d(cx - l / 2, y, l, h, "url(#p)") + d(cx - l / 2 - 3, y - 4, l + 6, 4, "#fff0cf");
+    for (let x = cx - l / 2 + 7; x < cx + l / 2 - 8; x += 11) o += `<path d="M${x} ${y + h - 5}v${-(h * .5).toFixed(0)}a3 3 0 0 1 6 0v${(h * .5).toFixed(0)}z" fill="#7a4a3c" opacity=".75"/>`;
+  }
+  o += `<path d="M780 346v-34" stroke="#f0dcb5" stroke-width="2"/><path d="M781 312h8v13h-8z" fill="#2f6bff"/><path d="M789 312h8v13h-8z" fill="#fcd116"/><path d="M797 312h8v13h-8z" fill="#e01b33"/>`;
+  const bloc = (x, l, h) => {
+    o += d(x, 520 - h, l, h, "#141c46") + d(x + l * .3, 512 - h, l * .25, 8, "#141c46");
+    for (let y = 530 - h; y < 510; y += 13) for (let k = x + 6; k < x + l - 8; k += 12) if (r() < .5) o += d(k, y, 6, 7, r() < .75 ? "#ffc968" : "#bfe0ff", i(.55, 1).toFixed(2));
+  };
+  for (const [x, l, h] of [[-8, 84, 176], [82, 62, 120], [150, 96, 206], [252, 70, 138], [328, 92, 172], [426, 64, 112], [500, 78, 148], [968, 58, 132], [1030, 70, 210]]) bloc(x, l, h);
+  o += `<path d="M0 500h1080v140H0z" fill="#070b1c"/><path d="M0 506h1080" stroke="#2c376a" stroke-width="2"/>`;
+  for (let x = 596; x < 1080; x += 74) o += `<path d="M${x} 506v-50q0-8 10-8h7" stroke="#0a0f28" stroke-width="3" fill="none"/><circle cx="${x + 19}" cy="450" r="14" fill="#ffd27a" opacity=".22"/><circle cx="${x + 19}" cy="450" r="3.5" fill="#fff0c4"/>`;
+  for (let k = 0; k < 5; k++) o += `<g class="masina" style="animation-duration:${i(9, 17).toFixed(1)}s;animation-delay:-${i(0, 16).toFixed(1)}s"><path d="M0 ${512 + k % 2 * 9}h56" stroke="${k % 2 ? "#ff4b55" : "#ffe9b0"}" stroke-width="2.4" stroke-linecap="round" opacity=".85"/></g>`;
+  $("scena").innerHTML = o;
+})();
+arata(); trimite("gata");
+</script></body></html>

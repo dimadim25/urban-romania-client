@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Descarca componentele oficiale, verifica SHA-256 si produce arhivele + manifest.json.
 Folosire: construieste.py <eticheta> [prefix_url]"""
-import hashlib, json, pathlib, shutil, sys, urllib.request, zipfile
+import hashlib, json, pathlib, re, shutil, sys, urllib.request, zipfile
 
 R = pathlib.Path(__file__).resolve().parent
 D, O = R / "descarcari", R / "iesire"
@@ -53,4 +53,11 @@ for id_, fisiere in pachete.items():
     manifest["pachete"].append({"id": id_, "url": prefix + z.name, "sha256": sha(b), "marime": len(b),
                                 "fisiere": [{"cale": c, "sha256": sha(d)} for c, d in sorted(fisiere)]})
     print(f"{id_}: {len(fisiere)} fisiere, {len(b) / 1e6:.1f} MB")
+manifest["noutati"] = json.loads((R / "noutati.json").read_text())
+# Launcherul insusi, compilat inainte: astfel se actualizeaza singur
+exe = R / "exe/UrbanRomania.exe"
+if exe.exists():
+    b = exe.read_bytes(); shutil.copy(exe, O)
+    versiune = re.search(r"<Version>([\d.]+)</Version>", (R / "src/UrbanRomania.csproj").read_text())[1]
+    manifest["program"] = {"versiune": versiune, "url": prefix + exe.name, "sha256": sha(b), "marime": len(b)}
 (O / "manifest.json").write_text(json.dumps(manifest, indent=1))

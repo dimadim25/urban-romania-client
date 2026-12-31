@@ -21,6 +21,7 @@ namespace UrbanRomania
             Process? p = null;
             while (p == null && !anulat())
             {
+                if ((DateTime.Now - pornit).TotalSeconds > 90) return "Jocul nu a pornit in 90 de secunde. Incearca din nou.";
                 await Task.Delay(500);
                 p = Process.GetProcessesByName("gta_sa").FirstOrDefault();
             }

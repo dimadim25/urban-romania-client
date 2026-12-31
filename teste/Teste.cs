@@ -67,7 +67,7 @@ x = Clona(); x.format = 2; await Refuza("format nou", x);
 
 Scrie("alt.asi", "x"); Ok("alte moduri gasite", string.Join(",", N().AlteModuri().Order()) == "alt.asi,scripts/alt.asi"); N().DaDeoparte(new() { "alt.asi", "scripts/alt.asi" });
 Ok("moduri date deoparte", N().AlteModuri().Count == 0 && File.Exists(P("UrbanRomania/oprite/scripts/alt.asi"))); File.Delete(P("UrbanRomania/oprite/alt.asi"));
-// Instalatorul SA-MP: descarcare reala, cu aceeasi suma ca in Program.cs
+// Instalatorul SA-MP: descarcare reala, cu aceeasi suma ca in Fereastra.cs
 var sursa = File.ReadAllText(args[0]);
 string Const(string n) => System.Text.RegularExpressions.Regex.Match(sursa, n + " = \"?([^\";]+)").Groups[1].Value;
 var samp = Path.GetTempFileName();
@@ -76,5 +76,47 @@ Ok("instalatorul SA-MP descarcat si verificat", true); File.Delete(samp);
 N().Dezinstaleaza();
 Ok("dezinstalare: folderul este exact ca la inceput", Poza() == initial && !Directory.Exists(P("cef")));
 Directory.Delete(joc, true);
+
+// ---- Copia separata a jocului
+var rad = Directory.CreateTempSubdirectory("copie").FullName; var gta = Path.Combine(rad, "gta"); var copie = Path.Combine(rad, "joc");
+void G(string c, byte[] b) { var f = Path.Combine(gta, c); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllBytes(f, b); }
+byte[] Exe(uint adresa, uint valoare)
+{
+    var b = new byte[0x400 + 0x460000]; void S32(int p, uint v) => BitConverter.GetBytes(v).CopyTo(b, p);
+    S32(0x3C, 0x80); S32(0x80, 0x4550); b[0x86] = 1; b[0x94] = 0xE0; S32(0x80 + 24 + 28, 0x400000);
+    var s = 0x80 + 24 + 0xE0; S32(s + 12, 0x1000); S32(s + 16, 0x460000); S32(s + 20, 0x400);
+    S32((int)(adresa - 0x401000 + 0x400), valoare); return b;
+}
+foreach (var c in new[] { "data/gta.dat", "data/default.dat", "models/gta_int.img", "anim/ped.ifp", "text/american.gxt", "audio/SFX/GENRL", "vorbisFile.dll", "eax.dll" }) G(c, new byte[] { 1, 2, 3 });
+G("models/gta3.img", new byte[3 << 20]); G("d3d9.dll", new byte[] { 9 }); G("cleo/a.cs", new byte[] { 9 }); G("modloader/x/y.dff", new byte[] { 9 }); G("data/hack.asi", new byte[] { 9 }); G("alt.asi", new byte[] { 9 }); G("samp.dll", new byte[] { 9 });
+VersiuneGta V(uint a, uint v) { G("gta_sa.exe", Exe(a, v)); return CopieJoc.Versiune(Path.Combine(gta, "gta_sa.exe")); }
+Ok("versiuni: 1.0 compact, hoodlum, EU", V(0x401000, 0x53EC8B55) == VersiuneGta.V10 && V(0x401000, 0x16197BE9) == VersiuneGta.V10 && V(0x8245BC, 0x94BF) == VersiuneGta.V10);
+Ok("versiuni noi si necunoscute", V(0x858D51, 0x3539F633) == VersiuneGta.Noua && V(0x8252FC, 0x94BF) == VersiuneGta.Noua && V(0x500000, 1) == VersiuneGta.Necunoscuta && CopieJoc.Versiune(Path.Combine(gta, "data/gta.dat")) == VersiuneGta.Necunoscuta && CopieJoc.Versiune("nu-exista") == VersiuneGta.Lipsa);
+V(0x82457C, 0x94BF); File.SetAttributes(Path.Combine(gta, "data/gta.dat"), FileAttributes.ReadOnly);
+string Pg() => string.Join("\n", Directory.GetFiles(gta, "*", SearchOption.AllDirectories).Order().Select(f => f + Nucleu.Sha256(f) + File.GetLastWriteTimeUtc(f).Ticks)); var gtaInainte = Pg();
+var stop = new CancellationTokenSource(); try { CopieJoc.Copiaza(gta, copie, (_, _) => stop.Cancel(), stop.Token); Ok("oprire", false); } catch (OperationCanceledException) { Ok("copiere oprita: nu trece drept gata", !CopieJoc.Gata(copie) && CopieJoc.EsteCopia(copie)); }
+var pasi = new List<int>(); CopieJoc.Copiaza(gta, copie, (_, n) => pasi.Add(n), default);
+Ok("reluata si gata", CopieJoc.Gata(copie) && pasi.Last() == 100 && new FileInfo(Path.Combine(copie, "models/gta3.img")).Length == 3 << 20 && File.Exists(Path.Combine(copie, "audio/SFX/GENRL")));
+Ok("fara moduri in copie", !new[] { "d3d9.dll", "cleo", "modloader", "data/hack.asi", "alt.asi", "samp.dll" }.Any(c => Path.Exists(Path.Combine(copie, c))));
+Ok("GTA-ul jucatorului neatins", Pg() == gtaInainte);
+void RefuzaC(string n, Action a) { try { a(); Ok(n, false); } catch (EroareInstalare e) { Ok(n + " -> " + e.Message, true); } }
+RefuzaC("copie in GTA", () => CopieJoc.Copiaza(gta, Path.Combine(gta, "joc"), (_, _) => { }, default));
+Directory.CreateDirectory(Path.Combine(rad, "strain")); File.WriteAllText(Path.Combine(rad, "strain/x"), "x");
+RefuzaC("folder strain", () => CopieJoc.Copiaza(gta, Path.Combine(rad, "strain"), (_, _) => { }, default));
+RefuzaC("nu sterge alt folder", () => CopieJoc.Sterge(gta));
+G("vorbisHooked.dll", new byte[] { 7 }); Ok("vorbisFile original", CopieJoc.Lista(gta).Single(f => f.La == "vorbisFile.dll").De.EndsWith("vorbisHooked.dll"));
+CopieJoc.Sterge(copie); Ok("copia stearsa", !Directory.Exists(copie) && Pg().Length > gtaInainte.Length);
+File.Delete(Path.Combine(gta, "models/gta3.img")); RefuzaC("GTA incomplet", () => CopieJoc.Copiaza(gta, copie, (_, _) => { }, default));
+Ok("biblioteci Steam", CopieJoc.FoldereSteam("\"0\"\n{\n\t\"path\"\t\t\"D:\\\\SteamLibrary\"\n}").SequenceEqual(new[] { @"D:\SteamLibrary" }));
+File.WriteAllText(Path.Combine(rad, "p.exe"), "vechi"); File.WriteAllText(Path.Combine(rad, "p.exe.nou"), "nou"); ProgramNou.Inlocuieste(Path.Combine(rad, "p.exe"), Path.Combine(rad, "p.exe.nou"));
+Ok("launcherul se inlocuieste", File.ReadAllText(Path.Combine(rad, "p.exe")) == "nou" && ProgramNou.MaiNou("0.2.1", "0.2.0") && !ProgramNou.MaiNou("0.2.0", "0.2.0") && !ProgramNou.MaiNou("0.1.9", "0.2.0"));
+Directory.Delete(rad, true);
+
+// ---- Intrebarea catre server, cu un raspuns fals local
+var fals = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0)); var portFals = ((System.Net.IPEndPoint)fals.Client.LocalEndPoint!).Port;
+_ = Task.Run(async () => { var q = await fals.ReceiveAsync(); var a = q.Buffer.Concat(new byte[] { 0, 7, 0, 50, 0, 0, 0, 0, 0 }).ToArray(); await fals.SendAsync(a, a.Length, q.RemoteEndPoint); });
+var sv = await Server.Intreaba("127.0.0.1", portFals); Ok("jucatori online", sv.pornit && sv.online == 7 && sv.maxim == 50);
+Ok("server oprit", !(await Server.Intreaba("127.0.0.1", 1)).pornit && !Server.Citeste(new byte[5]).pornit);
+if (args.Length > 1) { var a = args[1].Split(':'); var v = await Server.Intreaba(a[0], int.Parse(a[1])); Ok($"serverul real: {v.online} din {v.maxim}", v.pornit); }
 Console.WriteLine(picate == 0 ? "TOATE TESTELE AU TRECUT" : picate + " picate");
 return picate;
