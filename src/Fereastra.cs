@@ -252,9 +252,13 @@ namespace UrbanRomania
             var joc = Joc();
             await Task.Run(() =>
             {
-                if (!TexturiSol || nivel != "puternic") { Texturi.Scoate(joc); return; }
-                try { var cate = Texturi.Pune(joc, spune, oprire.Token); if (cate >= 0) Jurnal.Scrie("texturi de sol: " + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
+                var vreaTexturi = TexturiSol && nivel == "puternic";
+                if (vreaTexturi != Texturi.Puse(joc) || !vreaTexturi && Texturi.DeScos(joc)) Masini.Scoate(joc);
+                if (!vreaTexturi) Texturi.Scoate(joc);
+                else try { var cate = Texturi.Pune(joc, spune, oprire.Token); if (cate >= 0) Jurnal.Scrie("texturi de sol: " + (cate == 0 ? "jocul nu se potriveste, raman cele originale" : cate.ToString())); }
                 catch (IOException e) { Jurnal.Scrie("texturi: " + e); }      // jocul merge si fara ele
+                spune("Pun masinile", 100);
+                var masini = Masini.Aplica(joc); if (masini >= 0) Jurnal.Scrie("masini puse: " + masini);
             });
             laZi = true; verificat = DateTime.UtcNow;
             Spune("Totul este la zi. Distractie placuta!", 100);

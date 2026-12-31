@@ -29,4 +29,4 @@ def placa(y, z, s, inclin=0):
         v = v @ np.array([[1, 0, 0], [0, math.cos(inclin), math.sin(inclin)], [0, -math.sin(inclin), math.cos(inclin)]]) + (0, y + s * d, z)
         r.append(dict(plat(v, [(0, 1, 2), (0, 2, 3)], [(0, 1), (1, 1), (1, 0), (0, 0)]), m=m))
     return r
-PF = (2.253, .551, 1); PS = (-2.169, .523, -1, .27)               # locul placutelor
+PF = (2.253, .551, 1); PS = (-2.186, .523, -1, .20)               # locul placutelor

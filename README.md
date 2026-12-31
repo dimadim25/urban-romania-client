@@ -16,6 +16,7 @@ Programul nu are semnătură digitală, deci Windows poate afișa un avertisment
 ## Pentru dezvoltatori
 - `componente.txt` – componentele oficiale, cu adresa și SHA-256
 - `construieste.py` – produce arhivele și `manifest.json`
+- `masini/` – cum se fac mașinile (Blender 4.5): surse, colantare, export; rezultatul stă în `pachete/masini/`, autorii în `licente/masini.txt`
 - `noutati.json` – știrile din launcher
 - `server.txt` – adresa serverului (`gazda:port`), în afara git-ului; la publicare vine din secretul `SERVER`
 - `voce/` – sursa vocii se pregateste aici; `voce-client.yml` o compileaza la eticheta `voce-*`

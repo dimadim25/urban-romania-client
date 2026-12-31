@@ -51,6 +51,7 @@ print('vopsea', round(vops.mean(), 3))
 # siglele si inscriptia din spate: devin vopsea
 for nm, (x0, x1, y0, y1) in {'placa fata': (1958, 1980, 762, 896), 'placa spate': (1498, 1518, 278, 408)}.items(): q = poz[y0:y1, x0:x1].reshape(-1, 3); q = q[np.abs(q).sum(1) > 0]; print(nm, q.min(0).round(3), q.max(0).round(3), nor[y0:y1, x0:x1].reshape(-1, 3).mean(0).round(2))
 def in_cutie(x0, x1, y0, y1, z0, z1): return ocup & (poz[..., 0] > x0) & (poz[..., 0] < x1) & (poz[..., 1] > y0) & (poz[..., 1] < y1) & (poz[..., 2] > z0) & (poz[..., 2] < z1)
+gri = in_cutie(-.095, .095, 2.10, 2.35, .60, .86) & (rgb.sum(2) > .75); E[gri, :3] = (.10, .105, .11)      # sigla din fata
 vops |= in_cutie(-.12, .12, -2.3, -1.9, .80, 1.02) | in_cutie(-.62, -.25, -2.3, -1.9, .84, 1.05)
 y, x = np.nonzero(vops); p, n = poz[y, x], nor[y, x]; r = np.empty((len(p), 4), np.float32)
 lat = np.abs(n[:, 0]) > .62; sus = ~lat & (n[:, 2] > .60); fata = ~lat & ~sus & (p[:, 1] > 0); sp = ~lat & ~sus & ~fata

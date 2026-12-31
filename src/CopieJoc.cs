@@ -119,6 +119,7 @@ namespace UrbanRomania
             File.WriteAllText(Path.Combine(joc, Semn), "in lucru\r\n" + sursa);
             var lista = Lista(sursa);
             long total = Math.Max(1, lista.Sum(f => f.Marime)), facut = 0;
+            Masini.Uita(joc);
             var tampon = new byte[1 << 20];
             var ultim = -1;
             foreach (var (de, relativ, marime) in lista)

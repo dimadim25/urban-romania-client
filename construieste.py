@@ -47,8 +47,9 @@ def repara(asi):
 # Puternic: aceleasi moduri ca la mediu, alte setari si culorile noastre
 pachete["puternic"] = [(n, c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
     ("skygfx.ini", (R / "pachete/puternic/skygfx.ini").read_bytes()), ("data/colorcycle.dat", (R / "pachete/puternic/colorcycle.dat").read_bytes())]
+pachete["masini"] = [*((f"masini/{f.name}", f.read_bytes()) for f in sorted((R / "pachete/masini").iterdir())), *lic("masini")]
 # Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
-baza = ["interfata"]
+baza = ["interfata", "masini"]
 if "sampvoice.asi" in arhive:
     X = "build/native/release/bin/x86/"
     pachete["voce"] = [*((n, arhive[n]) for n in ("sampvoice.asi", "bass.dll", "bass_fx.dll")),

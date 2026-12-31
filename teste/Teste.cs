@@ -165,6 +165,11 @@ if (args.Length > 1) { var a = args[1].Split(':'); var v = await Server.Intreaba
     Ok("TXD-ul se citeste corect", nr == 4 && q0 == sf && zid);
     Ok("celelalte fisiere neatinse", Iesire(1).Take(5000).All(x => x == 0) && Iesire(2).AsSpan(0, fisiereImg[2].d.Length).SequenceEqual(fisiereImg[2].d));
     Ok("memoria jocului marita", BitConverter.ToUInt32(File.ReadAllBytes(Path.Combine(jt, "gta_sa.exe")), 0x5B8E6A - 0x401000 + 0x400) == 0x10000000);
+    // masinile peste texturi: numai fisierul cerut se schimba, iar Scoate revine la starea cu texturi
+    var cuTex = Ps(); Directory.CreateDirectory(Path.Combine(jt, "masini")); var dffNou = Enumerable.Range(0, 9000).Select(i => (byte)(i * 7)).ToArray(); File.WriteAllBytes(Path.Combine(jt, "masini/CASA.dff"), dffNou); File.WriteAllBytes(Path.Combine(jt, "masini/necunoscut.txd"), new byte[10]);
+    Ok("masina pusa", Masini.Aplica(jt) == 1 && Masini.Aplica(jt) == -1 && Iesire(1).AsSpan(0, 9000).SequenceEqual(dffNou) && Iesire(1).Length == 10240 && Iesire(0).AsSpan().SequenceEqual(t0d) && Iesire(2).AsSpan(0, fisiereImg[2].d.Length).SequenceEqual(fisiereImg[2].d));
+    dffNou[5] = 99; File.WriteAllBytes(Path.Combine(jt, "masini/CASA.dff"), dffNou); var lun = new FileInfo(ci).Length; Ok("masina actualizata, fara sa creasca fisierul", Masini.Aplica(jt) == 1 && Iesire(1)[5] == 99 && new FileInfo(ci).Length == lun);
+    Masini.Scoate(jt); Ok("masini scoase, texturile raman", Ps() == cuTex); Directory.Delete(Path.Combine(jt, "masini"), true); Ok("fara masini nu schimba nimic", Masini.Aplica(jt) == 0 && Ps() == cuTex);
     Texturi.Scoate(jt); Ok("revenire exact la original", Ps() == ps0 && !Texturi.DeScos(jt));
     var opr = new CancellationTokenSource(); try { Texturi.Pune(jt, (_, p) => { if (p > 0) opr.Cancel(); else opr.Cancel(); }, opr.Token); Ok("oprire texturi", false); } catch (OperationCanceledException) { Ok("oprit la jumatate: totul ca la inceput", Ps() == ps0 && !Texturi.DeScos(jt)); }
     E32(0x5B8E6A, 0x1234); File.WriteAllBytes(Path.Combine(jt, "gta_sa.exe"), ex); var ps1 = Ps(); Ok("alt gta_sa.exe: nu atinge nimic", Texturi.Pune(jt, (_, _) => { }, default) == 0 && Ps() == ps1);
