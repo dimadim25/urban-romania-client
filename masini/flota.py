@@ -1,0 +1,217 @@
+"""Celelalte masini din launcher: glTF de pe Sketchfab (autorii in licente/masini.txt) -> .dff + .txd pentru San Andreas.
+blender -b -P flota.py -- <masina> <folder surse> <folder iesire> [folder colantare]"""
+import bpy, sys, os, math, json
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/logan-politie'); sys.dont_write_bytecode = True
+import comun, piese
+A = sys.argv[sys.argv.index('--') + 1:]; NUME, SURSE, OUT = A[:3]; COL = A[3] if len(A) > 3 else None
+VOPSEA = ((60, 255, 0, 255), None, .22, .6)                       # culoarea o pune jocul, dupa cumparator
+N = lambda r, g, b, o=0, l=.15, a=255: ((r, g, b, a), None, o, l)
+NEGRU, ANVELOPA, GRI, CROM, STICLA = N(20, 20, 22), N(16, 16, 17, 0, .05), N(70, 72, 76, .05, .25), N(205, 208, 214, .4, .7), N(12, 15, 18, .35, .7, 165)
+FAR, STOP, SEMN = N(235, 240, 245, .3, .6), N(190, 12, 14, .25, .6), N(235, 120, 20, .2, .5)
+T = lambda n, o=.0, l=.1: ((255, 255, 255, 255), n, o, l)
+
+# model: inlocuieste; raza: roata din vehicles.ide / 2; lung: lungimea reala x 1.08; fata: directia botului in fisier
+CFG = {
+ 'taxi': dict(dosar='taxi', model='taxi', raza=.35, scara=1.0, fata='+y', z=.783, extra=True, placi=(.50, .62),
+    mat={'body': ('caros', T('tx_caros', .18, .5)), 'parts': ('parti', T('tx_parti', .05, .3)), 'undercar': ('sub', T('tx_sub')), 'material': ('int', T('tx_int', 0, .05)), 'material_2': ('roata', T('tx_roata', .05, .3)), 'lgnGascap': ('capac', T('tx_capac', .1, .3)), 'taxiSign': ('semn', T('tx_semn', 0, .2)), 'taxiSignGlass': ('semn2', T('tx_semn2', .1, .4)), 'headlight': ('far', FAR), 'tailight': ('stop', STOP), 'glass': ('sticla', T('tx_sticla', .3, .6))},
+    tx={'caros': ('body', 1024), 'parti': ('parts', 512), 'sub': ('undercar', 256), 'int': ('material', 512), 'roata': ('material_2', 256), 'capac': ('lgnGascap', 64), 'semn': ('taxiSign', 128), 'semn2': ('taxiSignGlass', 64), 'sticla': ('glass', 256)},
+    parti={'door_rf': 'Object_15 Object_16 Object_17', 'door_lf': 'Object_29 Object_30 Object_31', 'door_rr': 'Object_11 Object_12 Object_13', 'door_lr': 'Object_25 Object_26 Object_27', 'boot': 'Object_4 Object_5'}, roti='Object_35 Object_7 Object_37 Object_33',
+    bal={'door_rf': (.90, .88, .80), 'door_rr': (.90, -.27, .80), 'boot': (0, -1.88, 1.22)}),
+ 'cyber': dict(dosar='cyber', model='sandking', raza=.486, lung=5.75, fata='-y', z=1.02, placi=None,
+    mat={'Material': ('vopsea', VOPSEA), 'Material.003': ('plastic', NEGRU), 'Material.006': ('anv', ANVELOPA), 'Material.007': ('janta', GRI), 'Material.004': ('far', FAR), 'Material.005': ('stop', STOP), 'Material.001': ('geam', N(10, 12, 15, .35, .7)), 'Material.002': ('geam2', N(14, 16, 19, .3, .6))},
+    roti='Object_20 Object_11 Object_17 Object_14 | Object_21 Object_12 Object_18 Object_15'),
+ 'gclass': dict(dosar='gclass', model='huntley', raza=.45, lung=5.05, fata='-y', z=.98, placi=(.60, .72), scot=['Object_13'],
+    mat={'Material.001': ('vopsea', VOPSEA), 'Material.002': ('crom', CROM), 'Material.003': ('negru', NEGRU), 'Material.009': ('negru2', NEGRU), 'Material.006': ('janta', N(170, 174, 180, .25, .5)), 'Material.007': ('anv', ANVELOPA), 'Material.008': ('butuc', NEGRU), 'Material.012': ('stop', STOP), 'Material.013': ('stop2', N(230, 20, 16, .1, .5)), 'Material.014': ('far', FAR), 'Material.005': ('farst', N(230, 235, 240, .3, .7, 90)), 'Material.004': ('sticla', STICLA)},
+    roti='Object_27 Object_19 Object_23 Object_15 | Object_28 Object_20 Object_24 Object_16 | Object_29 Object_21 Object_25 Object_17'),
+ 'countach': dict(dosar='countach', model='infernus', raza=.35, lung=5.15, fata='+y', z=.72, placi=(.34, .40), scot=['Object_2', 'Object_11', 'Object_41', 'Object_35', 'Object_40', 'Object_42', 'Object_22', 'Object_24', 'Object_25', 'Object_36', 'Object_37', 'Object_39', 'Object_31', 'Object_33', 'Object_3', 'Object_7', 'Object_9', 'Object_10', 'Object_15'],
+    mat={'Material.012': ('vopsea', VOPSEA), 'Material.002': ('carbon', N(24, 24, 26, .12, .4)), 'Material.003': ('negru', NEGRU), 'Material.007': ('negru2', N(12, 12, 13, .25, .5)), 'Material.017': ('negru3', NEGRU), 'Material.018': ('negru4', NEGRU), 'Material.013': ('tevi', GRI), 'Material.016': ('crom', CROM), 'Material.025': ('anv', ANVELOPA), 'Material.011': ('janta', N(34, 35, 38, .2, .5)), 'Material.020': ('janta2', GRI), 'Material.005': ('far', FAR), 'Material.010': ('far2', FAR), 'Material.009': ('stop', STOP), 'Material.008': ('farst', N(230, 235, 240, .3, .7, 90)), 'Material.004': ('sticla', STICLA)},
+    roata_zona=('Object_23 Object_38 Object_32', (-.9, .4)), tinta=20000, tinta_roata=2600),
+}
+D = dict(dosar='duster', raza=.35, lung=4.62, fata='+x', z=.80, placi=(.62, .84), insule=True, roti_insule=True,
+    mat={'UV_body': ('vopsea', VOPSEA), 'UV_body_mir_cap': ('oglinda', CROM), 'material': ('parti', T('ds_parti', .08, .3)), 'UV_int': ('int', T('ds_int', 0, .05)), 'Foglight': ('fog', FAR), 'Headlight': ('fogst', N(225, 232, 240, .3, .7, 70)), 'Reverselight': ('mars', N(210, 210, 215, .2, .5)), 'Taillight': ('stop', STOP), 'UV_glass_red': ('stopst', N(170, 10, 12, .3, .7, 150)), 'UV_glass_clear': ('sticla', STICLA)},
+    tx={'parti': ('material', 1024), 'int': ('UV_int', 512)}, bal={'door_rf': (.82, .68, .85), 'door_rr': (.82, -.35, .85)})
+CFG['duster'] = dict(D, model='landstal', raza=.384)
+CFG['dusterpol'] = dict(D, model='copcarvg', politie=True)
+K = CFG[NUME]
+
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{SURSE}/{K["dosar"]}/scene.gltf')
+B = []                                                             # bucati: v, n, uv, f, m, obiect
+ROT = {'+y': lambda p: p, '-y': lambda p: p * (-1, -1, 1), '+x': lambda p: np.column_stack([-p[:, 1], p[:, 0], p[:, 2]])}[K['fata']]
+def scoate_plasa(o, ratio=None):
+    if ratio and ratio < .98: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh(); me.calc_loop_triangles(); nt = len(me.loop_triangles); r = {}
+    if not nt: return r
+    vi = np.empty(nt * 3, int); me.loop_triangles.foreach_get('vertices', vi); li = np.empty(nt * 3, int); me.loop_triangles.foreach_get('loops', li); mi = np.empty(nt, int); me.loop_triangles.foreach_get('material_index', mi)
+    V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); NL = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', NL); NL = NL.reshape(-1, 3)
+    U = np.zeros((len(me.loops), 2)); 
+    if me.uv_layers: u = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', u); U = u.reshape(-1, 2) * (1, -1) + (0, 1)
+    W = np.array(o.matrix_world); v = V[vi] @ W[:3, :3].T + W[:3, 3]; n = NL[li] @ np.linalg.inv(W[:3, :3]); return dict(v=v, n=n, uv=U[li], mi=mi, vi=vi.reshape(-1, 3), nv=len(V))
+ratii = {}
+if 'tinta' in K:
+    caros = [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in K['scot'] and o.name not in K['roata_zona'][0].split()]; tot = sum(len(o.data.polygons) for o in caros)
+    mari = [o for o in caros if len(o.data.polygons) > 1200]; mici = tot - sum(len(o.data.polygons) for o in mari); r = (K['tinta'] - mici) / (tot - mici); ratii = {o.name: r for o in mari}
+    ro = [bpy.data.objects[x] for x in K['roata_zona'][0].split()]; rr = K['tinta_roata'] / sum(len(o.data.polygons) for o in ro); ratii.update({o.name: rr for o in ro}); print('raport', round(r, 3), round(rr, 3))
+for o in [x for x in bpy.data.objects if x.type == 'MESH']:
+    if o.name in K.get('scot', []) or not len(o.data.polygons): continue
+    if o.name in ratii:                                            # varfurile duble trebuie lipite inainte de simplificare
+        m = o.modifiers.new('w', 'WELD'); m.merge_threshold = 1e-4
+    q = scoate_plasa(o, ratii.get(o.name)); 
+    if not q: continue
+    q['v'], q['n'] = ROT(q['v']), ROT(q['n']); gr = np.zeros(len(q['mi']), int)
+    if K.get('insule'):
+        P = np.arange(q['nv'])
+        def rad(x):
+            while P[x] != x: P[x] = P[P[x]]; x = P[x]
+            return x
+        for a, b, c in q['vi']: ra = rad(a); P[rad(b)] = ra; P[rad(c)] = ra
+        gr = np.array([rad(a) for a in q['vi'][:, 0]])
+    for g in np.unique(gr):
+        for m in np.unique(q['mi'][gr == g]):
+            t = np.nonzero((gr == g) & (q['mi'] == m))[0]; i = (t[:, None] * 3 + np.arange(3)).ravel(); B.append(dict(v=q['v'][i], n=q['n'][i], uv=q['uv'][i], f=np.arange(len(i)).reshape(-1, 3), m=K['mat'][o.data.materials[m].name][0], o=o.name))
+if 'roata_zona' in K:                                              # din piesele rotilor ramane numai roata din spate dreapta
+    ob, (x0, x1) = K['roata_zona']; ob = ob.split()
+    for b in [b for b in B if b['o'] in ob]:
+        t = b['v'][b['f']].mean(1); k = (t[:, 0] > x0) & (t[:, 0] < x1) & (t[:, 1] < 0); i = b['f'][k].ravel(); b.update(v=b['v'][i], n=b['n'][i], uv=b['uv'][i], f=np.arange(len(i)).reshape(-1, 3))
+    B = [b for b in B if len(b['f'])]
+X = np.vstack([b['v'] for b in B]); lo, hi = X.min(0), X.max(0); 
+if NUME == 'countach': cx = np.vstack([b['v'] for b in B if b['m'] == 'vopsea'])[:, 0]; mij = (cx.min() + cx.max()) / 2
+else: mij = (lo[0] + hi[0]) / 2
+s = K.get('scara') or K['lung'] / (hi[1] - lo[1]); jos = lo[2]
+for b in B: b['v'] = (b['v'] - (mij, (lo[1] + hi[1]) / 2, jos)) * s
+if K.get('scara'): 
+    for b in B: b['v'][:, 1] += (lo[1] + hi[1]) / 2 * s; b['v'][:, 0] += 0
+
+if NUME.startswith('duster'):                                     # sigla, numele si placuta autorului: insule mici, pe mijloc, la capete
+    def sigla(b):
+        a, c = b['v'].min(0), b['v'].max(0); m, d = (a + c) / 2, c - a
+        return b['o'] in ('Object_9', 'Object_11', 'Object_4', 'Object_8') and abs(m[0]) < .30 and d[0] < .62 and d[2] < .22 and (m[1] > 1.90 and .5 < m[2] < 1.02 or m[1] < -2.10 and .55 < m[2] < 1.30) or b['o'] in ('Object_9', 'Object_8') and abs(m[0]) < .1 and m[1] < -2.05 and 1.0 < m[2] < 1.3 and .5 < d[0] < 1.3 and d[2] < .25
+    if os.environ.get('LISTA'):
+        for b in B:
+            if sigla(b): print('SIGLA', b['o'], len(b['f']), b['v'].min(0).round(2).tolist(), b['v'].max(0).round(2).tolist())
+    for b in B:
+        if sigla(b) and b['v'][:, 0].max() > .4: b['m'] = 'vopsea'          # bara cu numele: ramane, in culoarea caroseriei
+    B = [b for b in B if b['m'] == 'vopsea' or not sigla(b)]
+    for b in B:                                                    # sigla din grila: se taie si se acopera cu negru
+        a, c = b['v'].min(0), b['v'].max(0)
+        if b['o'] == 'Object_9' and len(b['f']) > 800:
+            k = np.abs(b['v'][b['f']].mean(1)[:, 0]) > .085; q = b['v'][b['f'][~k]].reshape(-1, 3); i = b['f'][k].ravel(); b.update(v=b['v'][i], n=b['n'][i], uv=b['uv'][i], f=np.arange(len(i)).reshape(-1, 3)); GRILA = piese.cutie(-.095, .095, q[:, 1].min() - .02, np.percentile(q[:, 1], 45), q[:, 2].min(), q[:, 2].max())
+# ---- roti
+def cutia(L): v = np.vstack([b['v'] for b in L]); return v.min(0), v.max(0)
+roti = []
+if 'roti' in K:
+    gr = [g.split() for g in K['roti'].split('|')]                # ordine: oricare; se aseaza dupa pozitie
+    for i in range(4): roti.append([b for b in B if b['o'] in [g[i] for g in gr]])
+elif K.get('roti_insule'):
+    for sx in (1, -1):
+        for y in (1, -1):
+            L = [];
+            for b in B:
+                a, c = b['v'].min(0), b['v'].max(0); m = (a + c) / 2
+                if b['o'] == 'Object_8' and a[0] * sx > .60 * s if sx > 0 else b['o'] == 'Object_8' and c[0] * sx > .60 * s:
+                    if m[1] * y > 0 and c[2] < .80 * s and c[2] - a[2] < .76 * s and c[1] - a[1] < .76 * s and abs(m[2] - .365 * s) < .06 * s: L.append(b)
+            roti.append(L)
+else:
+    ob, (x0, x1) = K['roata_zona']; roti = [[b for b in B if b['o'] in ob.split()]]
+assert all(roti), [len(r) for r in roti]
+rid = {id(b) for r in roti for b in r}; info = []
+for r in roti: a, c = cutia(r); info.append(((a + c) / 2, (c[2] - a[2]) / 2)); 
+print('roti', [(i[0].round(3).tolist(), round(i[1], 3)) for i in info])
+if len(roti) == 1:                                                 # Lamborghini: roata din spate dreapta, folosita peste tot; axa din fata masurata pe model
+    c, ra = info[0]; ax = [(abs(c[0]), y * s) for y in ()]; cy = K.get('axe') or None
+    yf = (2.77 - (lo[1] + hi[1]) / 2) * s; yr = c[1]; xr = abs(c[0]); axe = [(xr, yf), (xr, yr)]
+else:
+    f = [i[0] for i in info if i[0][1] > 0]; r = [i[0] for i in info if i[0][1] < 0]; axe = [(np.mean([abs(p[0]) for p in f]), np.mean([p[1] for p in f])), (np.mean([abs(p[0]) for p in r]), np.mean([p[1] for p in r]))]
+sab = max(roti, key=lambda r: (cutia(r)[0][0] + cutia(r)[1][0]) + (.01 * (cutia(r)[0][1] + cutia(r)[1][1]) if len(roti) > 1 else 0)); a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = -K['z']; zr = (c[2] - a[2]) / 2
+print('scara', round(s, 3), 'axe', np.round(axe, 3).tolist(), 'roata x', round(kr, 3))
+G = lambda v: np.asarray(v, float) + (0, 0, ZJ + K['raza'] - zr)    # corpul urca atat cat creste roata
+MAT = {k: v for k, v in dict(K['mat'].values()).items()}
+MAT.update(albastru=((20, 50, 235, 255), None, .25, .6), gri=((190, 195, 200, 255), None, .2, .5), negrup=NEGRU, placa=((255, 255, 255, 255), 'urban_placa', 0, .1), numar=((255, 255, 255, 255), 'carplate', 0, 0))
+corp = [b for b in B if id(b) not in rid]; parti = {}
+if K.get('parti'):
+    for k, o in K['parti'].items(): parti[k] = [b for b in corp if b['o'] in o.split()]
+elif K.get('insule'):
+    # usile: insule laterale care incap in conturul usii
+    for k, sx, y0, y1 in (('door_rf', 1, -.50, .80), ('door_lf', -1, -.50, .80), ('door_rr', 1, -1.33, -.33), ('door_lr', -1, -1.33, -.33)):
+        parti[k] = []
+        for b in corp:
+            a, c = b['v'].min(0) / s, b['v'].max(0) / s; yo = (lo[1] + hi[1]) / 2; a1, c1 = a[1] + yo, c[1] + yo
+            if (a[0] if sx > 0 else -c[0]) > .495 and a1 > y0 and c1 < y1 and a[2] > .36 and c[2] < 1.60 and (c1 - a1 < .9 or c[2] - a[2] > .5) and b['o'] != 'Object_8': parti[k].append(b)
+    print('usi', {k: (len(v), sum(len(b['f']) for b in v)) for k, v in parti.items()})
+pid = {id(b) for v in parti.values() for b in v}; corp = [b for b in corp if id(b) not in pid]
+
+# ---- vopseaua politiei: colantarea se citeste direct din proiectii (un atlas)
+ATLAS = {}
+if K.get('politie'):
+    M = json.load(open(COL + '/marimi.json')); C = {k: np.fromfile(f'{COL}/{k}.rgba', np.uint8).reshape(h, l, 4) for k, (l, h) in M.items()}
+    LA, HA = 2048, 1024; at = np.full((HA, LA, 4), 236, np.uint8); loc = {'dreapta': (0, 0, 1380, 480), 'stanga': (0, 512, 1380, 480), 'sus': (1400, 0, 440, 1012), 'fata': (1856, 0, 184, 148), 'spate': (1856, 160, 184, 148)}
+    for k, (x, y, l, h) in loc.items():
+        i = bpy.data.images.new(k, C[k].shape[1], C[k].shape[0], alpha=True); i.pixels.foreach_set((C[k][::-1].astype(np.float32) / 255).ravel()); i.scale(l, h); p = np.empty(l * h * 4, np.float32); i.pixels.foreach_get(p); at[y:y + h, x:x + l] = np.clip(p.reshape(h, l, 4)[::-1] * 255 + .5, 0, 255)
+    ATLAS['ds_politie'] = at; MAT['vopsea'] = ((255, 255, 255, 255), 'ds_politie', .16, .5); yo = 0
+    for b in corp + [x for v in parti.values() for x in v]:
+        if b['m'] != 'vopsea': continue
+        v = b['v'] / 1.08; uv = np.zeros((len(v), 2))
+        for t in b['f']:
+            p = v[t]; n = np.cross(p[1] - p[0], p[2] - p[0]); n = n / (np.linalg.norm(n) + 1e-12); n = n if np.dot(n, b['n'][t].mean(0)) > 0 else -n; mz = p.mean(0)
+            k = ('dreapta' if n[0] > 0 else 'stanga') if abs(n[0]) > .55 else 'sus' if n[2] > .55 else 'fata' if mz[1] > 0 else 'spate'
+            z = p[:, 2] - .13; y = p[:, 1] * (4.45 / 4.23)           # Dusterul este mai inalt si mai scurt decat Loganul pe care s-a desenat
+            if k in ('dreapta', 'stanga'): u = np.column_stack([(y + 2.3) / 4.6 if k == 'dreapta' else (2.3 - y) / 4.6, 1 - z / 1.6])
+            elif k == 'sus': u = np.column_stack([(p[:, 0] + 1) / 2, (2.3 - y) / 4.6])
+            else: u = np.column_stack([(1 - p[:, 0]) / 2 if k == 'fata' else (p[:, 0] + 1) / 2, 1 - z / 1.6])
+            x, yy, l, h = loc[k]; u = np.clip(u, .004, .996); uv[t] = (np.array([x, yy]) + u * (l, h)) / (LA, HA)
+        b['uv'] = uv
+
+# ---- adaugiri: placute, rampa
+def raza_y(z, s_):
+    V = np.vstack([b['v'][b['f']].reshape(-1, 3) for b in corp + parti.get('boot', [])]); t = BVHTree.FromPolygons([tuple(p) for p in V], np.arange(len(V)).reshape(-1, 3).tolist()); r = []
+    for x in (-.24, -.12, 0, .12, .24):
+        for dz in (-.05, 0, .05):
+            h = t.ray_cast(Vector((x, 6 * s_, z + dz)), Vector((0, -s_, 0))); r += [h[0][1]] if h[0] else []
+    return max(r) if s_ > 0 else min(r)
+ad = []
+if K['placi']:
+    for z, sg in zip(K['placi'], (1, -1)):
+        z *= 1; y = raza_y(z, sg); print('placa', sg, round(y, 3)); ad += piese.placa(y + sg * .012, z, sg)
+if K.get('politie'):
+    V = np.vstack([b['v'] for b in corp if b['m'] in ('vopsea', 'parti')]); q = V[(abs(V[:, 1] - .05) < .25) & (abs(V[:, 0]) < .3)]; zt = q[:, 2].max(); mx = V[(abs(V[:, 1] - .05) < .2)][:, 2].max(); d = np.array([0, .05 - piese.Y, max(zt + .10, mx + .02) - piese.Z]); print('plafon', round(zt, 3), round(mx, 3)); ad += [dict(q, v=q['v'] + d) for q in piese.rampa()]
+if NUME.startswith('duster'): ad.append(dict(GRILA, m='negrup'))
+for q in ad: q['m'] = {'negru': 'negrup'}.get(q['m'], q['m'])
+ORD = [k for k in MAT if MAT[k][0][3] == 255 and 'sticla' not in k] + [k for k in MAT if MAT[k][0][3] < 255 or 'sticla' in k]
+mo = comun.Model(K['model'], {k: MAT[k] for k in ORD}); g = lambda L: [dict(b, v=G(b['v'])) for b in L]
+r0 = mo.cadru(K['model'], -1); vb = np.vstack([b['v'] for b in corp]); l0, l1 = vb.min(0), vb.max(0); lat = (l1[0] - l0[0]) / 2; H = l1[2]
+for n, p in (('engine', (0, l1[1] - .6, H * .5)), ('exhaust', (-.45, l0[1] + .05, .28)), ('headlights', (lat * .72, l1[1] - .10, H * .45)), ('taillights', (lat * .74, l0[1] + .06, H * .52)), ('ped_frontseat', (.38, .05 if NUME != 'countach' else -.05, H * .40)), ('ped_backseat', (.42, -.85, H * .42)), ('ped_arm', (-lat * .86, .25, H * .58)), ('petrolcap', (lat * .95, l0[1] + 1.0, H * .52))): mo.cadru(n, r0, G(p))
+R = {}
+for n, sx, i in (('wheel_lf_dummy', -1, 0), ('wheel_lb_dummy', -1, 1), ('wheel_rb_dummy', 1, 1), ('wheel_rf_dummy', 1, 0)): R[n] = mo.cadru(n, r0, (sx * axe[i][0], axe[i][1], ZJ + K['raza']))
+mo.pune(mo.cadru('wheel', R['wheel_rf_dummy']), [dict(b, v=(b['v'] - cc) * kr) for b in sab])
+c0 = mo.cadru('chassis_dummy', r0); mo.pune(mo.cadru('chassis', c0), g(corp + ad))
+if K.get('extra'):                                                 # taxiul din joc cere doua piese optionale; ale noastre sunt ascunse in caroserie
+    for i in (1, 2): mo.pune(mo.cadru(f'extra{i}', c0), g([dict(piese.cutie(-.02, .02, -.02, .02, .45, .49), m='negrup')]))
+def lovit(L, k, sem):
+    z = np.random.RandomState(sem).uniform(0, 6.28, 4); r = []
+    for q in L: v = q['v'].copy(); d = .022 * np.sin(v[:, 1] * 9 + z[0]) * np.sin(v[:, 2] * 8 + z[1]) + .014 * np.sin(v[:, 1] * 17 + z[2]) * np.sin(v[:, 2] * 15 + z[3]); v[:, k] -= d * (np.sign(v[:, k]) if k == 0 else 1); r.append(dict(q, v=v))
+    return r
+for i, (k, L) in enumerate(parti.items()):
+    if not L: continue
+    p = K['bal'][k.replace('_l', '_r')] if k != 'boot' else K['bal'][k]; p = np.array(p) * (1.08 if NUME.startswith('duster') else 1); p = p * ((-1, 1, 1) if '_l' in k else 1); p = G(p); d = mo.cadru(k + '_dummy', c0, p); mo.pune(mo.cadru(k + '_ok', d), g(L), p); mo.pune(mo.cadru(k + '_dam', d), g(lovit(L, 2 if k == 'boot' else 0, i)), p)
+# varianta de departare
+L = corp + [b for v in parti.values() for b in v]; V = np.vstack([b['v'] for b in L]); mt = [m for m in mo.MAT if any(b['m'] == m for b in L)]; me = bpy.data.meshes.new('v'); off = np.cumsum([0] + [len(b['v']) for b in L[:-1]]); F = np.vstack([b['f'] + o for b, o in zip(L, off)]); me.from_pydata(G(V).tolist(), [], F.tolist())
+for m in mt: me.materials.append(bpy.data.materials.new(m))
+me.polygons.foreach_set('material_index', np.concatenate([[mt.index(b['m'])] * len(b['f']) for b in L])); me.uv_layers.new().data.foreach_set('uv', (np.vstack([b['uv'] for b in L])[F.ravel()] * (1, -1) + (0, 1)).ravel()); o = bpy.data.objects.new('v', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('w', 'WELD'); m.merge_threshold = .002; q = scoate_plasa(o, min(.97, 2400 / len(F)))
+mo.pune(mo.cadru('chassis_vlo', c0), [dict(v=q['v'][(t[:, None] * 3 + np.arange(3)).ravel()], n=q['n'][(t[:, None] * 3 + np.arange(3)).ravel()], uv=q['uv'][(t[:, None] * 3 + np.arange(3)).ravel()], f=np.arange(len(t) * 3).reshape(-1, 3), m=mt[i]) for i in range(len(mt)) for t in [np.nonzero(q['mi'] == i)[0]] if len(t)])
+n = mo.scrie(f'{OUT}/{K["model"]}.dff', comun.coliziune(K['model'], G(np.vstack([b['v'] for b in corp + [x for v in parti.values() for x in v]]))))
+
+# ---- texturi
+def imagine(mat, lat_):
+    nd = bpy.data.materials[mat].node_tree; bc = nd.nodes['Principled BSDF'].inputs['Base Color']
+    def urca(so):
+        for l in so.links:
+            if l.from_node.type == 'TEX_IMAGE': return l.from_node.image
+            for i in l.from_node.inputs: r = urca(i); 
+            if r: return r
+    im = urca(bc); im = im.copy(); im.colorspace_settings.name = 'Non-Color'; im.scale(lat_, lat_); p = np.empty(lat_ * lat_ * 4, np.float32); im.pixels.foreach_get(p); return p.reshape(lat_, lat_, 4)[::-1] * 255
+TX = [comun.textura(MAT[k][1], imagine(m, l), 'sticla' in k) for k, (m, l) in K.get('tx', {}).items()] + [comun.textura(k, v.astype(np.float32)) for k, v in ATLAS.items()]
+if K['placi']: im = bpy.data.images.load(os.path.dirname(os.path.abspath(__file__)) + '/placa.png'); p = np.empty(256 * 64 * 4, np.float32); im.pixels.foreach_get(p); TX.append(comun.textura('urban_placa', p.reshape(64, 256, 4)[::-1] * 255))
+if not TX: TX.append(comun.textura('urban_gol', np.full((8, 8, 4), 128.)))
+comun.scrie_txd(f'{OUT}/{K["model"]}.txd', TX); print('GATA', K['model'], 'dff', n // 1024, 'KB txd', os.path.getsize(f'{OUT}/{K["model"]}.txd') // 1024, 'KB', mo.fete)

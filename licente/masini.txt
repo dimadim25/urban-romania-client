@@ -1,5 +1,15 @@
 Masinile din launcherul Urban Romania
+Schimbari facute de Urban Romania la toate: sigle si nume scoase, placute, adaptare pentru GTA San Andreas (piese, culori, marime, numar de fete).
 
-Politie (copcarla): "Dacia Logan Low Poly" (https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47)
-de Dan (https://sketchfab.com/solidmodelsproject), licenta CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
-Schimbari facute de Urban Romania: colantare de politie, rampa de lumini, placute, sigle scoase, adaptare pentru GTA San Andreas.
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/):
+- Politie, copcarla: "Dacia Logan Low Poly" (https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47)
+  de Dan (https://sketchfab.com/solidmodelsproject); am adaugat colantarea de politie si rampa de lumini
+- Politie, copcarvg, si Teren, landstal: "Dacia Duster Low Poly" (https://sketchfab.com/3d-models/dacia-duster-low-poly-ea275644cd634593b6a97eacf0ede405)
+  de Danut_Stanciu (https://sketchfab.com/solidmodelsproject); la politie am adaugat colantarea si rampa
+- Taxi, taxi: "Taxi 2" (https://sketchfab.com/3d-models/taxi-2-0b5310fbf2c14b3e807c63f2ee1ca7bf) de solid3DDD (https://sketchfab.com/solid3ddd)
+- sandking: "Tesla Cybertruck" (https://sketchfab.com/3d-models/tesla-cybertruck-f12e67159f75486bb21213e573520612) de Lexyc16 (https://sketchfab.com/Lexyc16)
+- huntley: "Mercedes Benz G-class W263" (https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) de Lexyc16 (https://sketchfab.com/Lexyc16)
+
+CC-BY-NC-4.0, numai necomercial (http://creativecommons.org/licenses/by-nc/4.0/):
+- infernus: "2021 Lamborghini Countach LPI 800-4" (https://sketchfab.com/3d-models/2021-lamborghini-countach-lpi-800-4-d76b94884432422b966d1a7f8815afb5)
+  de Lexyc16 (https://sketchfab.com/Lexyc16). Se scoate daca serverul incepe sa aduca bani.
