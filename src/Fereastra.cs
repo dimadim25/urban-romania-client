@@ -24,8 +24,8 @@ namespace UrbanRomania
     {
         const string Titlu = "Urban Romania RP", Pagina = "https://launcher.urban/";
         static readonly Regex NumeBun = new Regex("^[A-Z][a-z]{1,}_[A-Z][a-z]{1,}$");
-        // Oprit de la 0.2.6: ecran negru in joc la 0.2.5, cauza inca neconfirmata
-        static readonly bool TexturiSol = false;
+        // Ecranul negru de la 0.2.5 venea din filtrul de culori (a aparut si la 0.2.7, fara texturi), deci sunt pornite din nou la 0.2.9
+        static readonly bool TexturiSol = true;
         static readonly string[] Niveluri = { "low", "medium", "puternic" };
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 << 20 };
