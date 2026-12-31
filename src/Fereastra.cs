@@ -36,6 +36,7 @@ namespace UrbanRomania
         string? sursa;
         VersiuneGta versiune = VersiuneGta.Lipsa;
         bool lucreaza, inJoc, inchide, laZi;
+        DateTime verificat = DateTime.MinValue;
         string text = ""; int procent; string fel = "";
 
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -246,7 +247,7 @@ namespace UrbanRomania
             if (await ActualizeazaProgramul(m)) return;
             var nucleu = Creeaza(Joc()); var nivel = m.niveluri.ContainsKey(setari.nivel) ? setari.nivel : "medium"; var spune = Raportor();
             await Task.Run(() => nucleu.Actualizeaza(m, nivel, http, spune, oprire.Token));
-            laZi = true;
+            laZi = true; verificat = DateTime.UtcNow;
             Spune("Totul este la zi. Distractie placuta!", 100);
         }
 
@@ -364,6 +365,8 @@ namespace UrbanRomania
             var primaData = !Instalat();
             if (!NumeBun.IsMatch(nume)) { Eroare("Numele trebuie sa fie de forma Prenume_Nume, de exemplu Andrei_Popescu."); return; }
             setari.nume = nume; Salveaza();
+            // Launcherul poate sta deschis cu orele: inainte de joc cautam din nou actualizari
+            if ((DateTime.UtcNow - verificat).TotalSeconds > 30) laZi = false;
             if (!laZi && !await Executa(PuneTot) || IsDisposed || !laZi) return;
             if (primaData) return;          // dupa instalare, jucatorul apasa JOACA atunci cand vrea
             if (gazda == "") { Eroare("Launcherul nu are adresa serverului. Descarca versiunea noua."); return; }
@@ -385,7 +388,7 @@ namespace UrbanRomania
             finally { inJoc = false; }
             if (IsDisposed) return;
             WindowState = FormWindowState.Normal; Activate();
-            if (cauza == null) { Spune("Bine ai revenit!", 100); await TrimiteServer(); }
+            if (cauza == null) { Spune("Bine ai revenit!", 100); await TrimiteServer(); laZi = false; await Pregatire(false); }
             else Eroare(cauza + (File.Exists(Supraveghere.Raport) && File.GetLastWriteTime(Supraveghere.Raport) > pornit ? " Raportul complet este pe Desktop: UrbanRomania-raport.txt" : ""));
         }
 

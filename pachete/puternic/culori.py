@@ -5,10 +5,10 @@ SkyGFX imparte totul la 1.5, deci "neschimbat" inseamna 1.5 pe diagonala. Se apl
 import pathlib, sys
 ORE = (0, 5, 6, 7, 12, 19, 20, 22)
 #        castig contrast saturatie  nuanta (r, g, b)
-ORA = {0: (1.20, 1.06, 1.06, (1, 1, 1)), 5: (1.18, 1.06, 1.06, (1, 1, 1)),
+ORA = {0: (1.48, 1.01, 0.84, (1, 1, 1)), 5: (1.44, 1.01, 0.86, (1, 1, 1)),
        6: (1.15, 1.08, 1.12, (1.06, 0.99, 0.96)), 7: (1.12, 1.08, 1.12, (1.02, 1.00, 0.97)),
        12: (1.10, 1.07, 1.12, (1, 1, 1)), 19: (1.14, 1.07, 1.12, (1.04, 1.00, 0.95)),
-       20: (1.15, 1.09, 1.14, (1.06, 0.98, 0.98)), 22: (1.20, 1.06, 1.06, (1, 1, 1))}
+       20: (1.15, 1.09, 1.14, (1.06, 0.98, 0.98)), 22: (1.46, 1.01, 0.86, (1, 1, 1))}
 INNORAT, PLOAIE = {4, 7, 12, 15}, {8, 9, 16}      # mai reci si mai putin colorate
 NEUTRU = {19, 20, 21, 22}                          # furtuna de nisip, sub apa, interioare
 # Noaptea, vremea din Los Santos bate tare in verde (masurat pe ziduri si trotuare: R/G 0.67, B/G 0.75).
