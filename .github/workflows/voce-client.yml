@@ -24,18 +24,24 @@ jobs:
       - name: Pregatire
         shell: bash
         run: |
-          set -euo pipefail
-          python nostru/voce/pregateste.py sursa
+          set -Eeuo pipefail
+          trap 'echo "::error::oprit la: $BASH_COMMAND"' ERR
+          for c in python python3 py curl sha256sum cmake; do echo "::notice::$c = $(command -v $c || echo lipseste)"; done
+          PY=$(command -v python || command -v python3 || command -v py)
+          "$PY" nostru/voce/pregateste.py sursa
           curl -fsSL -o d3dx.zip https://api.nuget.org/v3-flatcontainer/microsoft.dxsdk.d3dx/9.29.952.8/microsoft.dxsdk.d3dx.9.29.952.8.nupkg
           echo 'ead0906ae8a26c18a7525da7490127a2110f7c58f18293738283e30e97c6ea4b  d3dx.zip' | sha256sum -c
-          unzip -q d3dx.zip -d d3dx
+          mkdir d3dx
+          (cd d3dx && cmake -E tar xf ../d3dx.zip)
       - name: Compilare
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'echo "::error::oprit la: $BASH_COMMAND"' ERR
           cmake -S sursa -B build -A Win32 -DBUILD_SERVER=OFF -DBUILD_CLIENT=ON -DSAMP_VERSION=R3 "-DD3DX9_ROOT=$(cygpath -m "$PWD")/d3dx/build/native"
           grep -q 'SAMP_R3' build/client/sampvoice-client.vcxproj
-          cmake --build build --config Release --target sampvoice-client
+          cmake --build build --config Release --target sampvoice-client 2>&1 | tee compilare.log || {
+            grep -E ' error [A-Z]+[0-9]+' compilare.log | sort -u | head -8 | sed 's/^/::error::/'; exit 1; }
           sha256sum build/client/Release/sampvoice.asi
       - name: Publicare
         shell: bash
