@@ -43,8 +43,9 @@ def repara(asi):
     if asi.count(vechi) != 1: sys.exit("skygfx.asi nu este versiunea cunoscuta")
     return asi.replace(vechi, nou)
 
+# Filtrul Mobile (culorile noastre) este oprit: ecran negru in joc la 0.2.5 si, cu tot cu repara(), la 0.2.7. Cauza nu este gasita.
 # Puternic: aceleasi moduri ca la mediu, alte setari si culorile noastre
-pachete["puternic"] = [(n, repara(c) if n == "skygfx.asi" else c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
+pachete["puternic"] = [(n, c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
     ("skygfx.ini", (R / "pachete/puternic/skygfx.ini").read_bytes()), ("data/colorcycle.dat", (R / "pachete/puternic/colorcycle.dat").read_bytes())]
 # Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
 baza = ["interfata"]
