@@ -8,7 +8,7 @@ Manifest Clona() => JsonSerializer.Deserialize<Manifest>(JsonSerializer.Serializ
 var joc = Directory.CreateTempSubdirectory("gta").FullName;
 string P(string c) => Path.Combine(joc, c);
 void Scrie(string c, string t) { Directory.CreateDirectory(Path.GetDirectoryName(P(c))!); File.WriteAllText(P(c), t); }
-Scrie("gta_sa.exe", "joc"); Scrie("dinput8.dll", "al jucatorului"); Scrie("scripts/alt.asi", "alt mod");
+Scrie("gta_sa.exe", "joc"); Scrie("dinput8.dll", "al jucatorului"); Scrie("scripts/alt.asi", "alt mod"); Scrie("bass.dll", "bass de la SA-MP");
 string Poza() => string.Join("\n", Directory.GetFiles(joc, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal).Select(f => f[joc.Length..] + " " + Nucleu.Sha256(f)));
 var initial = Poza();
 int picate = 0;
@@ -64,6 +64,12 @@ x = Clona(); x.pachete[1].url = "http://127.0.0.1:8898/medium.zip"; await Refuza
 x = Clona(); x.pachete[1].marime = 1000; await Refuza("prea mare", x);
 x = Clona(); x.pachete[1].fisiere[0].sha256 = new string('0', 64); await Refuza("fisier gresit in arhiva", x);
 x = Clona(); x.format = 2; await Refuza("format nou", x);
+
+// Vocea: in ambele niveluri, iar bass.dll al SA-MP se intoarce la dezinstalare (verificat de testul final)
+Ok("vocea este si la low", File.Exists(P("sampvoice.asi")) && File.Exists(P("bass_fx.dll")) && File.Exists(P("d3dx9_43.dll").Replace("d3dx9", "D3DX9")));
+x = Clona(); x.pachete.RemoveAll(p => p.id == "voce"); x.niveluri["low"].Remove("voce"); await Act(x, "low"); Ok("fara voce", !File.Exists(P("sampvoice.asi")) && File.ReadAllText(P("bass.dll")) == "bass de la SA-MP");
+var voceZip = await http.GetByteArrayAsync(U + "voce.zip"); x = Clona(); x.pachete.Single(p => p.id == "voce").url = U + "nu-exista.zip";
+Nucleu.PachetInclus = id => id == "voce" ? voceZip : null; await Act(x, "low"); Ok("pachet inclus in launcherul de proba", File.Exists(P("sampvoice.asi"))); Nucleu.PachetInclus = _ => null;
 
 Scrie("alt.asi", "x"); Ok("alte moduri gasite", string.Join(",", N().AlteModuri().Order()) == "alt.asi,scripts/alt.asi"); N().DaDeoparte(new() { "alt.asi", "scripts/alt.asi" });
 Ok("moduri date deoparte", N().AlteModuri().Count == 0 && File.Exists(P("UrbanRomania/oprite/scripts/alt.asi"))); File.Delete(P("UrbanRomania/oprite/alt.asi"));

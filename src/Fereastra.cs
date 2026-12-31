@@ -261,6 +261,13 @@ namespace UrbanRomania
             {
                 r.EnsureSuccessStatusCode();
                 var m = json.Deserialize<Manifest>(await r.Content.ReadAsStringAsync());
+                var proba = Program.Resursa("proba-manifest.json");
+                if (proba != null && !(m.program != null && ProgramNou.MaiNou(m.program.versiune, Program.Versiune)))
+                {
+                    m = json.Deserialize<Manifest>(System.Text.Encoding.UTF8.GetString(proba));
+                    Nucleu.PachetInclus = id => Program.Resursa("proba-" + id + ".zip");
+                    Jurnal.Scrie("launcher de proba " + m.versiune);
+                }
                 Nucleu.Valideaza(m);
                 return m;
             }

@@ -5,3 +5,8 @@
 317c21daa29d2a84e0ea4e835c8a997cf10bcd826b18249e3a1db21af685d28a skygfx.zip https://github.com/aap/skygfx/releases/download/v4.2b/SkyGfx_SA_4.2b.zip
 # client.dll compilat de cef-client.yml din omp-cef 94f50e6 (repara inchiderea la pornire, omp-cef #68); se scoate cand apare 1.4.3
 0b8bf007807d0d70c6329ea80560c97d9e38c7b4aaa1fa307342257c88806679 client.dll https://github.com/dimadim25/urban-romania-client/releases/download/cef-94f50e6/client.dll
+# Vocea: sampvoice.asi compilat de voce-client.yml; BASS din SampVoice (gratuit numai necomercial, vezi licente/bass.txt); D3DX9 din NuGet-ul Microsoft
+421301154a37bd0bba0240b59fc0bb82d103d7a777c9b9bfaf5a7c01530a888a sampvoice.asi https://github.com/dimadim25/urban-romania-client/releases/download/voce-fac8f65-2/sampvoice.asi
+3cd00f456f51829eda119e0e133acc1e45a5930d61fc335a2e9aa688a836a24d bass.dll https://raw.githubusercontent.com/AmyrAhmady/sampvoice/dfd51d2042d24100d3e00cf6c34ecdb4f3eaacf0/setup/files/bass.dll
+40bcc87ed9356219615a9af68b1d3a78f9dfe5d0d34592ed8ee75a16fc578799 bass_fx.dll https://raw.githubusercontent.com/AmyrAhmady/sampvoice/dfd51d2042d24100d3e00cf6c34ecdb4f3eaacf0/setup/files/bass_fx.dll
+ead0906ae8a26c18a7525da7490127a2110f7c58f18293738283e30e97c6ea4b d3dx.zip https://api.nuget.org/v3-flatcontainer/microsoft.dxsdk.d3dx/9.29.952.8/microsoft.dxsdk.d3dx.9.29.952.8.nupkg

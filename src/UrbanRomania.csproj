@@ -33,5 +33,8 @@
     <EmbeddedResource Include="pagina/Roboto.ttf" LogicalName="Roboto.ttf" />
     <!-- gazda:port; ramane in afara git-ului -->
     <EmbeddedResource Include="../server.txt" LogicalName="server.txt" Condition="Exists('../server.txt')" />
+    <!-- numai la compilarea de proba: dotnet build -p:Proba=folder -->
+    <EmbeddedResource Include="$(Proba)/manifest.json" LogicalName="proba-manifest.json" Condition="'$(Proba)' != ''" />
+    <EmbeddedResource Include="$(Proba)/voce.zip" LogicalName="proba-voce.zip" Condition="'$(Proba)' != ''" />
   </ItemGroup>
 </Project>

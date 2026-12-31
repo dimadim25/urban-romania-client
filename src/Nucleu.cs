@@ -59,6 +59,9 @@ namespace UrbanRomania
         // Numai de aici se descarca, indiferent ce scrie in manifest.
         public const string Sursa = "https://github.com/dimadim25/urban-romania-client/releases/";
 
+        // Launcherul de proba are in el pachetele inca nepublicate; suma SHA-256 se verifica la fel.
+        public static Func<string, byte[]?> PachetInclus = id => null;
+
         readonly string joc, date, copii, caleStare;
         readonly Func<Stare, string> scrieJson;
         readonly Func<string, Stare> citesteJson;
@@ -261,6 +264,13 @@ namespace UrbanRomania
         async Task Descarca(Pachet p, string tinta, HttpClient http, Action<long> citit, CancellationToken ct)
         {
             if (!p.url.StartsWith(prefixUrl, StringComparison.Ordinal) || p.url.Contains("..")) throw new EroareInstalare("Adresă nepermisă pentru " + p.id);
+            var inclus = PachetInclus(p.id);
+            if (inclus != null)
+            {
+                File.WriteAllBytes(tinta, inclus); citit(inclus.Length);
+                if (Sha256(tinta) == p.sha256) return;
+                citit(-inclus.Length);
+            }
             await DescarcaVerificat(p.url, p.sha256, p.marime, tinta, http, citit, ct, diferente: true);
         }
 
