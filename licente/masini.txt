@@ -7,6 +7,8 @@ CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/):
 - Politie, copcarvg, si Teren, landstal: "Dacia Duster Low Poly" (https://sketchfab.com/3d-models/dacia-duster-low-poly-ea275644cd634593b6a97eacf0ede405)
   de Danut_Stanciu (https://sketchfab.com/solidmodelsproject); la politie am adaugat colantarea si rampa
 - Taxi, taxi: "Taxi 2" (https://sketchfab.com/3d-models/taxi-2-0b5310fbf2c14b3e807c63f2ee1ca7bf) de solid3DDD (https://sketchfab.com/solid3ddd)
+- Autobuz, bus: "City Bus - rigged | RoAZ-5236" (https://sketchfab.com/3d-models/city-bus-rigged-5236-36646fcf41da498ca24a02f4b6fb1d95) de Yo.Ri (https://sketchfab.com/grox777);
+  am schimbat culorile, inscriptiile si placutele
 - sandking: "Tesla Cybertruck" (https://sketchfab.com/3d-models/tesla-cybertruck-f12e67159f75486bb21213e573520612) de Lexyc16 (https://sketchfab.com/Lexyc16)
 - huntley: "Mercedes Benz G-class W263" (https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) de Lexyc16 (https://sketchfab.com/Lexyc16)
 

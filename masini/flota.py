@@ -29,6 +29,9 @@ CFG = {
  'countach': dict(dosar='countach', model='infernus', raza=.35, lung=5.15, fata='+y', z=.72, placi=(.34, .40), scot=['Object_2', 'Object_11', 'Object_41', 'Object_35', 'Object_40', 'Object_42', 'Object_22', 'Object_24', 'Object_25', 'Object_36', 'Object_37', 'Object_39', 'Object_31', 'Object_33', 'Object_3', 'Object_7', 'Object_9', 'Object_10', 'Object_15'],
     mat={'Material.012': ('vopsea', VOPSEA), 'Material.002': ('carbon', N(24, 24, 26, .12, .4)), 'Material.003': ('negru', NEGRU), 'Material.007': ('negru2', N(12, 12, 13, .25, .5)), 'Material.017': ('negru3', NEGRU), 'Material.018': ('negru4', NEGRU), 'Material.013': ('tevi', GRI), 'Material.016': ('crom', CROM), 'Material.025': ('anv', ANVELOPA), 'Material.011': ('janta', N(34, 35, 38, .2, .5)), 'Material.020': ('janta2', GRI), 'Material.005': ('far', FAR), 'Material.010': ('far2', FAR), 'Material.009': ('stop', STOP), 'Material.008': ('farst', N(230, 235, 240, .3, .7, 90)), 'Material.004': ('sticla', STICLA)},
     roata_zona=('Object_23 Object_38 Object_32', (-.9, .4)), tinta=20000, tinta_roata=2600),
+ 'autobuz': dict(dosar='bus', model='bus', raza=.50, scara=.95, fata='+y', z=1.25, placi=None, scot=['ShadowPlane_RoAZ_5236_Shadow_0', 'Icosphere'], sofer=(.74, 4.75, 1.22),
+    mat={'BusWheel': ('roata', T('stb_roata', .05, .3)), 'Mirrors': ('oglinda', CROM), 'Roaz5236_Interior': ('int', T('stb_int', 0, .05)), 'Roaz5236_IntDoors': ('usi', NEGRU), 'RoAZ_5236': ('sticla_caros', T('stb_caros', .12, .4))},
+    tx={'roata': ('BusWheel', 256), 'int': ('Roaz5236_Interior', 512)}, rgba={'stb_caros': (2048, 1024)}, roti='Wheel_FR_BusWheel_0 Wheel_FL_BusWheel_0 Wheel_RR_BusWheel_0 Wheel_RL_BusWheel_0', spate_dubla='Wheel_RR_BusWheel_0'),
 }
 D = dict(dosar='duster', raza=.35, lung=4.62, fata='+x', z=.80, placi=(.62, .84), insule=True, roti_insule=True,
     mat={'UV_body': ('vopsea', VOPSEA), 'UV_body_mir_cap': ('oglinda', CROM), 'material': ('parti', T('ds_parti', .08, .3)), 'UV_int': ('int', T('ds_int', 0, .05)), 'Foglight': ('fog', FAR), 'Headlight': ('fogst', N(225, 232, 240, .3, .7, 70)), 'Reverselight': ('mars', N(210, 210, 215, .2, .5)), 'Taillight': ('stop', STOP), 'UV_glass_red': ('stopst', N(170, 10, 12, .3, .7, 150)), 'UV_glass_clear': ('sticla', STICLA)},
@@ -124,7 +127,7 @@ if len(roti) == 1:                                                 # Lamborghini
     yf = (2.77 - (lo[1] + hi[1]) / 2) * s; yr = c[1]; xr = abs(c[0]); axe = [(xr, yf), (xr, yr)]
 else:
     f = [i[0] for i in info if i[0][1] > 0]; r = [i[0] for i in info if i[0][1] < 0]; axe = [(np.mean([abs(p[0]) for p in f]), np.mean([p[1] for p in f])), (np.mean([abs(p[0]) for p in r]), np.mean([p[1] for p in r]))]
-sab = max(roti, key=lambda r: (cutia(r)[0][0] + cutia(r)[1][0]) + (.01 * (cutia(r)[0][1] + cutia(r)[1][1]) if len(roti) > 1 else 0)); a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = -K['z']; zr = (c[2] - a[2]) / 2
+sab = roti[0] if 'spate_dubla' in K else max(roti, key=lambda r: (cutia(r)[0][0] + cutia(r)[1][0]) + (.01 * (cutia(r)[0][1] + cutia(r)[1][1]) if len(roti) > 1 else 0)); a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = -K['z']; zr = (c[2] - a[2]) / 2
 print('scara', round(s, 3), 'axe', np.round(axe, 3).tolist(), 'roata x', round(kr, 3))
 G = lambda v: np.asarray(v, float) + (0, 0, ZJ + K['raza'] - zr)    # corpul urca atat cat creste roata
 MAT = {k: v for k, v in dict(K['mat'].values()).items()}
@@ -181,7 +184,7 @@ for q in ad: q['m'] = {'negru': 'negrup'}.get(q['m'], q['m'])
 ORD = [k for k in MAT if MAT[k][0][3] == 255 and 'sticla' not in k] + [k for k in MAT if MAT[k][0][3] < 255 or 'sticla' in k]
 mo = comun.Model(K['model'], {k: MAT[k] for k in ORD}); g = lambda L: [dict(b, v=G(b['v'])) for b in L]
 r0 = mo.cadru(K['model'], -1); vb = np.vstack([b['v'] for b in corp]); l0, l1 = vb.min(0), vb.max(0); lat = (l1[0] - l0[0]) / 2; H = l1[2]
-for n, p in (('engine', (0, l1[1] - .6, H * .5)), ('exhaust', (-.45, l0[1] + .05, .28)), ('headlights', (lat * .72, l1[1] - .10, H * .45)), ('taillights', (lat * .74, l0[1] + .06, H * .52)), ('ped_frontseat', (.38, .05 if NUME != 'countach' else -.05, H * .40)), ('ped_backseat', (.42, -.85, H * .42)), ('ped_arm', (-lat * .86, .25, H * .58)), ('petrolcap', (lat * .95, l0[1] + 1.0, H * .52))): mo.cadru(n, r0, G(p))
+for n, p in (('engine', (0, l1[1] - .6, H * .5)), ('exhaust', (-.45, l0[1] + .05, .28)), ('headlights', (lat * .72, l1[1] - .10, H * .45)), ('taillights', (lat * .74, l0[1] + .06, H * .52)), ('ped_frontseat', K.get('sofer') or (.38, .05 if NUME != 'countach' else -.05, H * .40)), ('ped_backseat', (.42, -.85, H * .42)), ('ped_arm', (-lat * .86, .25, H * .58)), ('petrolcap', (lat * .95, l0[1] + 1.0, H * .52))): mo.cadru(n, r0, G(p))
 R = {}
 for n, sx, i in (('wheel_lf_dummy', -1, 0), ('wheel_lb_dummy', -1, 1), ('wheel_rb_dummy', 1, 1), ('wheel_rf_dummy', 1, 0)): R[n] = mo.cadru(n, r0, (sx * axe[i][0], axe[i][1], ZJ + K['raza']))
 mo.pune(mo.cadru('wheel', R['wheel_rf_dummy']), [dict(b, v=(b['v'] - cc) * kr) for b in sab])
@@ -211,7 +214,7 @@ def imagine(mat, lat_):
             for i in l.from_node.inputs: r = urca(i); 
             if r: return r
     im = urca(bc); im = im.copy(); im.colorspace_settings.name = 'Non-Color'; im.scale(lat_, lat_); p = np.empty(lat_ * lat_ * 4, np.float32); im.pixels.foreach_get(p); return p.reshape(lat_, lat_, 4)[::-1] * 255
-TX = [comun.textura(MAT[k][1], imagine(m, l), 'sticla' in k) for k, (m, l) in K.get('tx', {}).items()] + [comun.textura(k, v.astype(np.float32)) for k, v in ATLAS.items()]
+TX = [comun.textura(MAT[k][1], imagine(m, l), 'sticla' in k) for k, (m, l) in K.get('tx', {}).items()] + [comun.textura(k, v.astype(np.float32)) for k, v in ATLAS.items()] + [comun.textura(k, np.fromfile(f'{SURSE}/{k}.rgba', np.uint8).reshape(h, l, 4), True) for k, (l, h) in K.get('rgba', {}).items()]
 if K['placi']: im = bpy.data.images.load(os.path.dirname(os.path.abspath(__file__)) + '/placa.png'); p = np.empty(256 * 64 * 4, np.float32); im.pixels.foreach_get(p); TX.append(comun.textura('urban_placa', p.reshape(64, 256, 4)[::-1] * 255))
 if not TX: TX.append(comun.textura('urban_gol', np.full((8, 8, 4), 128.)))
 comun.scrie_txd(f'{OUT}/{K["model"]}.txd', TX); print('GATA', K['model'], 'dff', n // 1024, 'KB txd', os.path.getsize(f'{OUT}/{K["model"]}.txd') // 1024, 'KB', mo.fete)

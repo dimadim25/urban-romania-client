@@ -46,7 +46,7 @@ def coliziune(nume, V):
     for y, h in zip(ys, H): pr.append((y, lat * (.70 if h > umar + .35 else .92), zj + .12, h))
     SF = []
     for i, k in enumerate((.09, .25, .42, .58, .75, .91)):
-        y = b1[1] - L * k; h = varf(y); r = min(.36, (h - zj) * .42)
+        y = b1[1] - L * k; h = varf(y); r = min(.36 if L < 7 else 1.0, (h - zj) * .42)
         for x in (-lat * .55, lat * .55): SF.append((x, y, zj + .14 + r, r, 3 if i == 0 else 4 if i == 5 else 1 if i == 1 else 2 if i == 4 else (5 if x < 0 else 6) if i == 2 else (7 if x < 0 else 8)))
         if h > umar + .35: SF += [(x, y, h - .34, .32, 0) for x in (-lat * .35, lat * .35)]
     c = (b0 + b1) / 2; ra = float(np.linalg.norm(b1 - c)); sf = b''.join(struct.pack('<4f4B', *p[:4], 63, p[4], 187, 64) for p in SF); W = []
