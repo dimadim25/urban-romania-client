@@ -65,6 +65,25 @@ static double Ruleaza(int cadre, DWORD cer, V3 p, V3 s, V3 m = { 0, 0, 0 })
     double t0 = 0; for (int i = 0; i <= cadre; i++) { float t = i * .016f; Camera({ p.x + m.x * t, p.y + m.y * t, p.z }, { s.x + m.x * t, s.y + m.y * t, s.z }); t0 += Cadru(cer); if (i < cadre) { d->Present(nullptr, nullptr, nullptr, nullptr); Sleep(12); } } return t0 / (cadre + 1);
 }
 static Poza Fa(const char* n, V3 a, V3 b, DWORD cer, int cadre, V3 m = { 0, 0, 0 }) { double ms = Ruleaza(cadre, cer, a, b, m); Poza q = Ia(); Salveaza(n, q); Ok(n, true, ms); return q; }
+// ---- texturi de proba, in aceleasi structuri ca in joc
+static BYTE gDict[2][0x40], gTx[2][8][0x60], gRa[2][8][0x40], gTxdDef[4 * 12]; static signed char gStari[4]; static struct { void* a; void* b; int n; } gPool;
+static IDirect3DTexture9* Tex(int fel, bool transparent)
+{
+    IDirect3DTexture9* t = nullptr; d->CreateTexture(128, 128, 6, 0, D3DFMT_DXT1, D3DPOOL_MANAGED, &t, nullptr);
+    for (int n = 0; n < 6; n++) { int l = 128 >> n; D3DLOCKED_RECT r; t->LockRect(n, &r, nullptr, 0); for (int y = 0; y < l / 4; y++) for (int x = 0; x < l / 4; x++) {
+        int g = (x * 7 + y * 13 + x * y) % 5, a, b; if (fel == 0) { a = (6 + g) << 11 | (26 + g * 2) << 5 | (4 + g); b = 4 << 11 | 18 << 5 | 3; } else if (fel == 1) { a = (10 + g / 2) << 11 | (21 + g) << 5 | (10 + g / 2); b = 8 << 11 | 17 << 5 | 8; if (x * 4 * (1 << n) / 8 == 8 && y * (1 << n) % 16 < 10) { a = 27 << 11 | 50 << 5 | 10; b = 25 << 11 | 46 << 5 | 9; } } else { a = (18 + g / 2) << 11 | (37 + g) << 5 | (18 + g / 2); b = 16 << 11 | 33 << 5 | 16; if (x % 8 == 0 || y % 8 == 0) { a = 13 << 11 | 26 << 5 | 13; b = 12 << 11 | 24 << 5 | 12; } }
+        if (transparent && (x ^ y) & 1) { int k = a; a = b; b = k; } WORD* q = (WORD*)((BYTE*)r.pBits + y * r.Pitch + x * 8); q[0] = (WORD)a; q[1] = (WORD)b; *(DWORD*)(q + 2) = 0x1B4E72D8u ^ (x * 0x01010101u); } t->UnlockRect(n); }
+    return t;
+}
+static void Pune(int di, int i, const char* nume, IDirect3DTexture9* t) { BYTE* x = gTx[di][i]; *(void**)x = gRa[di][i]; strcpy_s((char*)x + 0x10, 32, nume); *(void**)(gRa[di][i] + 0x34) = t; BYTE* cap = gDict[di] + 8; *(BYTE**)(x + 8) = *(BYTE**)cap; *(BYTE**)cap = x + 8; }
+static float Lumina(IDirect3DTexture9* t) { D3DLOCKED_RECT r; t->LockRect(0, &r, nullptr, D3DLOCK_READONLY); double s = 0; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { WORD* q = (WORD*)((BYTE*)r.pBits + y * r.Pitch + x * 8); for (int k = 0; k < 2; k++) s += (q[k] >> 5 & 63) / 63.0; } t->UnlockRect(0); return (float)(s / 2048); }
+static DWORD Contur(IDirect3DTexture9* t) { D3DLOCKED_RECT r; t->LockRect(0, &r, nullptr, D3DLOCK_READONLY); DWORD h = 0; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { WORD* q = (WORD*)((BYTE*)r.pBits + y * r.Pitch + x * 8); DWORD b = *(DWORD*)(q + 2); for (int k = 0; k < 16; k++) h = h * 31 + (q[0] <= q[1] && (b >> 2 * k & 3) == 3); } t->UnlockRect(0); return h; }
+static void Panza(IDirect3DTexture9** t, int n, float y0, float y1)
+{
+    struct P { float x, y, z, w, u, v; }; d->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1); d->SetRenderState(D3DRS_ZENABLE, FALSE); d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1); d->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE); d->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP); d->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP); d->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR); d->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    for (int i = 0; i < n; i++) { float a = i * 1280.f / n, b = (i + 1) * 1280.f / n, k = (b - a) / 150; P p[4] = { { a, y0, 0, 1, 0, 0 }, { b, y0, 0, 1, k, 0 }, { a, y1, 0, 1, 0, (y1 - y0) / 150 }, { b, y1, 0, 1, k, (y1 - y0) / 150 } }; d->SetTexture(0, t[i]); d->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, p, sizeof(P)); }
+    d->SetTexture(0, nullptr); d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE); d->SetRenderState(D3DRS_ZENABLE, TRUE);
+}
 static void Vremea(short v) { La<short>(0xC8131C) = La<short>(0xC81320) = v; }
 int main()
 {
@@ -89,6 +108,13 @@ int main()
     La<BYTE>(0xB70153) = 23; Fa("6-noapte.bmp", p, s, 0xFF10151F, 60); La<BYTE>(0xB70153) = 13;
     V3 j0 = { 2, 20, 2 }, j1 = { 2.4f, 20.6f, 0 }; Poza a7 = Fa("7-podea.bmp", j0, j1, cer, 100); Vremea(4); Ruleaza(500, cer, j0, j1); Poza b7 = Ia(); Ok("sub acoperis nu ninge", Diferite(a7, b7) == 0, Diferite(a7, b7));
     Ruleaza(3, cer, p, s); Poza fin = Ia(); Ok("oprita: imaginea este neatinsa", Diferite(gol, fin) == 0, Diferite(gol, fin));
+    // zapada de pe jos
+    for (int i = 0; i < 2; i++) *(BYTE**)(gDict[i] + 8) = gDict[i] + 8; IDirect3DTexture9 *t[6] = { Tex(0, false), Tex(1, false), Tex(2, false), Tex(0, true), Tex(2, false), Tex(1, false) }, *v0[3] = { Tex(0, false), Tex(1, false), Tex(2, false) };
+    const char* nume[6] = { "Grass_128HV", "Tar_1line256HV", "sidewalk4_LAe", "newtreeleaves128", "brickwall02", "infernus92body" }; for (int i = 0; i < 6; i++) Pune(0, i, nume[i], t[i]); float l0[6]; for (int i = 0; i < 6; i++) l0[i] = Lumina(t[i]); DWORD k0 = Contur(t[3]);
+    *(void**)(gTxdDef + 12) = gDict[0]; gStari[0] = -128; gStari[2] = gStari[3] = -128; gPool = { gTxdDef, gStari, 4 }; La<void*>(0xC8800C) = &gPool; double mz = Ruleaza(3, cer, p, s);
+    Ok("iarba acoperita", Lumina(t[0]) > .82f, Lumina(t[0])); Ok("asfalt mai alb, dar nu de tot", Lumina(t[1]) > l0[1] + .15f && Lumina(t[1]) < .75f, Lumina(t[1])); Ok("trotuar acoperit", Lumina(t[2]) > .75f, Lumina(t[2])); Ok("frunze cu zapada", Lumina(t[3]) > l0[3] + .1f, Lumina(t[3])); Ok("frunze: contur neschimbat", Contur(t[3]) == k0); Ok("zidul si masina neatinse", Lumina(t[4]) == l0[4] && Lumina(t[5]) == l0[5]);
+    float l1 = Lumina(t[1]); Ruleaza(5, cer, p, s); Ok("nu se face de doua ori", Lumina(t[1]) == l1, mz); IDirect3DTexture9* tn = Tex(0, false); Pune(1, 0, "desertgravel", tn); *(void**)(gTxdDef + 24) = gDict[1]; gStari[2] = 1; Ruleaza(2, cer, p, s); Ok("zona noua, incarcata mai tarziu", Lumina(tn) > .8f, Lumina(tn));
+    d->BeginScene(); Panza(v0, 3, 0, 360); Panza(t, 3, 360, 720); d->EndScene(); Salveaza("8-sol.bmp", Ia());
     // starile placii raman ca inainte, iar fereastra se poate reseta (alt-tab)
     Vremea(12); Ruleaza(200, cer, p, s); d->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE); d->SetRenderState(D3DRS_FOGENABLE, TRUE); d->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE); d->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_MIRROR); D3DMATRIX q0, q1; d->GetTransform(D3DTS_VIEW, &q0);
     d->BeginScene(); Efecte(); d->EndScene(); DWORD a, b, f, u; d->GetRenderState(D3DRS_SRCBLEND, &a); d->GetRenderState(D3DRS_FOGENABLE, &b); d->GetFVF(&f); d->GetSamplerState(0, D3DSAMP_ADDRESSU, &u); d->GetTransform(D3DTS_VIEW, &q1);

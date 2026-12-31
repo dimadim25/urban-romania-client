@@ -1,4 +1,4 @@
-// Ninsoarea Urban Romania pentru GTA San Andreas 1.0 US: fulgi 3D adevarati, desenati in scena jocului (cu adancime), dupa vremea serverului.
+// Ninsoarea si zapada Urban Romania pentru GTA San Andreas 1.0 US: fulgi 3D adevarati, desenati in scena jocului (cu adancime), dupa vremea serverului.
 // Vremea 7 = ninsoare usoara, 12 = ninsoare, 15 = viscol; orice alta vreme = nu ninge. Scris de noi; adresele jocului sunt cele publice
 // din proiectul gta-reversed. Daca jocul nu este versiunea cunoscuta, nu atinge nimic.
 #define WIN32_LEAN_AND_MEAN
@@ -125,6 +125,8 @@ static bool Textura(IDirect3DDevice9* d)
     gTexDe = d; return true;
 }
 
+#include "zapada.h"
+
 static float CatNinge(int v) { return v == 7 ? .42f : v == 12 ? 1.f : v == 15 ? 1.45f : 0.f; }
 
 static void Deseneaza()
@@ -136,6 +138,9 @@ static void Deseneaza()
     int noua = La<short>(0xC8131C), veche = La<short>(0xC81320); float k = Lin(La<float>(0xC8130C));
     float vrea = CatNinge(veche) * (1 - k) + CatNinge(noua) * k;
     tarie += (vrea - tarie) * Lin(dt * .8f); viscol += ((noua == 15 ? 1.f : 0.f) - viscol) * Lin(dt * .5f);
+    // zapada de pe jos: iarna mereu, iar in restul anului dupa ce a nins
+    static bool zapada; if (!zapada) { SYSTEMTIME st; GetLocalTime(&st); zapada = st.wMonth == 12 || st.wMonth <= 2 || vrea > .1f; }
+    if (zapada && La<int>(0xB72914) == 0) if (IDirect3DDevice9* dz = La<IDirect3DDevice9*>(0xC97C28)) if (Textura(dz)) Zapada(hz.QuadPart);
     if (tarie < .01f || La<int>(0xB72914) != 0 || La<float>(0xC8132C) > 0.f) return;       // interior sau sub apa
     IDirect3DDevice9* d = La<IDirect3DDevice9*>(0xC97C28); BYTE* rc = La<BYTE*>(0xC1703C);
     if (!d || !rc) return;
