@@ -23,7 +23,7 @@ namespace UrbanRomania
     class Fereastra : Form
     {
         const string Titlu = "Urban Romania RP", Pagina = "https://launcher.urban/";
-        static readonly Regex NumeBun = new Regex("^[A-Z][a-z]{1,}_[A-Z][a-z]{1,}$");
+        static readonly Regex NumeBun = new Regex("^([A-Z][a-z]+_[A-Z][a-z]+|[A-Z]{3,20})$");     // sau un nume de admin, verificat de server
         // Ecranul negru de la 0.2.5 venea din filtrul de culori (a aparut si la 0.2.7, fara texturi), deci sunt pornite din nou la 0.2.9
         static readonly bool TexturiSol = true;
         static readonly string[] Niveluri = { "low", "medium", "puternic" };

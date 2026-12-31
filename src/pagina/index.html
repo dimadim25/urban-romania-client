@@ -99,7 +99,7 @@ label { display: block; font-size: 14px; color: var(--sters); margin-bottom: 6px
 <script>
 "use strict";
 const $ = id => document.getElementById(id), trimite = (ce, x = {}) => window.chrome.webview.postMessage({ ce, ...x });
-const NUME = /^[A-Z][a-z]+_[A-Z][a-z]+$/;
+const NUME = /^([A-Z][a-z]+_[A-Z][a-z]+|[A-Z]{3,20})$/;
 let s = { mesaj: "", tip: "", procent: 0, sursa: "", versiune: "Lipsa", nume: "", nivel: "medium" }, primul = true;
 
 function arata() {
@@ -145,7 +145,7 @@ window.chrome.webview.addEventListener("message", e => {
 $("nume").addEventListener("input", () => { const n = $("nume"); n.value = n.value.replace(/\s+/g, "_").replace(/[^A-Za-z_]/g, ""); n.classList.remove("gresit"); });
 $("nume").addEventListener("change", () => {
   // andrei popescu devine Andrei_Popescu
-  const n = $("nume"); n.value = n.value.split("_").filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()).join("_"); trimite("nume", { nume: n.value });
+  const n = $("nume"); if (!NUME.test(n.value)) n.value = n.value.split("_").filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()).join("_"); trimite("nume", { nume: n.value });
 });
 $("nume").addEventListener("keydown", e => { if (e.key === "Enter") { $("nume").blur(); if (!$("joaca").disabled) $("joaca").click(); } });
 $("joaca").onclick = () => {
