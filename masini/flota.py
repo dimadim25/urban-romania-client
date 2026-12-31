@@ -38,6 +38,9 @@ D = dict(dosar='duster', raza=.35, lung=4.62, fata='+x', z=.80, placi=(.62, .84)
     tx={'parti': ('material', 1024), 'int': ('UV_int', 512)}, bal={'door_rf': (.82, .68, .85), 'door_rr': (.82, -.35, .85)})
 CFG['duster'] = dict(D, model='landstal', raza=.384)
 CFG['dusterpol'] = dict(D, model='copcarvg', politie=True)
+R_ = dict(dosar='remorca', raza=.55, lung=10.4, fata='+x', z=1.5, placi=None, insule=True, remorca=True, tx={'met': ('lambert2', 512)})
+CFG['remorca1'] = dict(R_, model='artict1', mat={'lambert1': ('cutie', T('rm_cargo', 0, .15)), 'lambert2': ('met', T('rm_met', 0, .1))}, rgba_opac={'rm_cargo': (1024, 1024)})
+CFG['remorca2'] = dict(R_, model='artict3', mat={'lambert1': ('cutie', T('rm_dunarea', 0, .15)), 'lambert2': ('met', T('rm_met', 0, .1))}, rgba_opac={'rm_dunarea': (1024, 1024)})
 K = CFG[NUME]
 
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{SURSE}/{K["dosar"]}/scene.gltf')
@@ -107,6 +110,15 @@ roti = []
 if 'roti' in K:
     gr = [g.split() for g in K['roti'].split('|')]                # ordine: oricare; se aseaza dupa pozitie
     for i in range(4): roti.append([b for b in B if b['o'] in [g[i] for g in gr]])
+elif K.get('remorca'):                                             # patru perechi de roti: insulele din jurul fiecarui ax
+    for y in (-257.6, -374.6):
+        yy = y * s
+        for sx in (1, -1):
+            L = []
+            for b in B:
+                a, c = b['v'].min(0), b['v'].max(0); m = (a + c) / 2
+                if b['o'].endswith('lambert2_0') and a[1] > yy - .60 * s * 100 and c[1] < yy + .60 * s * 100 and (a[0] if sx > 0 else -c[0]) > .33 * s * 100 and c[2] < 1.12 * s * 100: L.append(b)
+            roti.append(L)
 elif K.get('roti_insule'):
     for sx in (1, -1):
         for y in (1, -1):
@@ -125,9 +137,10 @@ print('roti', [(i[0].round(3).tolist(), round(i[1], 3)) for i in info])
 if len(roti) == 1:                                                 # Lamborghini: roata din spate dreapta, folosita peste tot; axa din fata masurata pe model
     c, ra = info[0]; ax = [(abs(c[0]), y * s) for y in ()]; cy = K.get('axe') or None
     yf = (2.77 - (lo[1] + hi[1]) / 2) * s; yr = c[1]; xr = abs(c[0]); axe = [(xr, yf), (xr, yr)]
+elif K.get('remorca'): axe = [info[0][0], info[2][0]]
 else:
     f = [i[0] for i in info if i[0][1] > 0]; r = [i[0] for i in info if i[0][1] < 0]; axe = [(np.mean([abs(p[0]) for p in f]), np.mean([p[1] for p in f])), (np.mean([abs(p[0]) for p in r]), np.mean([p[1] for p in r]))]
-sab = roti[0] if 'spate_dubla' in K else max(roti, key=lambda r: (cutia(r)[0][0] + cutia(r)[1][0]) + (.01 * (cutia(r)[0][1] + cutia(r)[1][1]) if len(roti) > 1 else 0)); a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = -K['z']; zr = (c[2] - a[2]) / 2
+sab = roti[0] if 'spate_dubla' in K or K.get('remorca') else max(roti, key=lambda r: (cutia(r)[0][0] + cutia(r)[1][0]) + (.01 * (cutia(r)[0][1] + cutia(r)[1][1]) if len(roti) > 1 else 0)); a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = -K['z']; zr = (c[2] - a[2]) / 2
 print('scara', round(s, 3), 'axe', np.round(axe, 3).tolist(), 'roata x', round(kr, 3))
 G = lambda v: np.asarray(v, float) + (0, 0, ZJ + K['raza'] - zr)    # corpul urca atat cat creste roata
 MAT = {k: v for k, v in dict(K['mat'].values()).items()}
@@ -186,9 +199,12 @@ mo = comun.Model(K['model'], {k: MAT[k] for k in ORD}); g = lambda L: [dict(b, v
 r0 = mo.cadru(K['model'], -1); vb = np.vstack([b['v'] for b in corp]); l0, l1 = vb.min(0), vb.max(0); lat = (l1[0] - l0[0]) / 2; H = l1[2]
 for n, p in (('engine', (0, l1[1] - .6, H * .5)), ('exhaust', (-.45, l0[1] + .05, .28)), ('headlights', (lat * .72, l1[1] - .10, H * .45)), ('taillights', (lat * .74, l0[1] + .06, H * .52)), ('ped_frontseat', K.get('sofer') or (.38, .05 if NUME != 'countach' else -.05, H * .40)), ('ped_backseat', (.42, -.85, H * .42)), ('ped_arm', (-lat * .86, .25, H * .58)), ('petrolcap', (lat * .95, l0[1] + 1.0, H * .52))): mo.cadru(n, r0, G(p))
 R = {}
-for n, sx, i in (('wheel_lf_dummy', -1, 0), ('wheel_lb_dummy', -1, 1), ('wheel_rb_dummy', 1, 1), ('wheel_rf_dummy', 1, 0)): R[n] = mo.cadru(n, r0, (sx * axe[i][0], axe[i][1], ZJ + K['raza']))
-mo.pune(mo.cadru('wheel', R['wheel_rf_dummy']), [dict(b, v=(b['v'] - cc) * kr) for b in sab])
+if K.get('remorca'): axe = [info[0][0][:2], info[2][0][:2]]
+for n, sx, i in ((('wheel_lm_dummy', -1, 0), ('wheel_lb_dummy', -1, 1), ('wheel_rb_dummy', 1, 1), ('wheel_rm_dummy', 1, 0)) if K.get('remorca') else (('wheel_lf_dummy', -1, 0), ('wheel_lb_dummy', -1, 1), ('wheel_rb_dummy', 1, 1), ('wheel_rf_dummy', 1, 0))): R[n] = mo.cadru(n, r0, (sx * axe[i][0], axe[i][1], ZJ + K['raza']))
+mo.pune(mo.cadru('wheel', R.get('wheel_rf_dummy', R['wheel_rb_dummy'])), [dict(b, v=(b['v'] - cc) * kr) for b in sab])
 c0 = mo.cadru('chassis_dummy', r0); mo.pune(mo.cadru('chassis', c0), g(corp + ad))
+if K.get('remorca'):                                               # locul in care se prinde de camion si picioarele de sprijin
+    mo.cadru('misc_a', c0, G((0, l1[1] - .95, 1.06)))
 if K.get('extra'):                                                 # taxiul din joc cere doua piese optionale; ale noastre sunt ascunse in caroserie
     for i in (1, 2): mo.pune(mo.cadru(f'extra{i}', c0), g([dict(piese.cutie(-.02, .02, -.02, .02, .45, .49), m='negrup')]))
 def lovit(L, k, sem):
@@ -214,7 +230,7 @@ def imagine(mat, lat_):
             for i in l.from_node.inputs: r = urca(i); 
             if r: return r
     im = urca(bc); im = im.copy(); im.colorspace_settings.name = 'Non-Color'; im.scale(lat_, lat_); p = np.empty(lat_ * lat_ * 4, np.float32); im.pixels.foreach_get(p); return p.reshape(lat_, lat_, 4)[::-1] * 255
-TX = [comun.textura(MAT[k][1], imagine(m, l), 'sticla' in k) for k, (m, l) in K.get('tx', {}).items()] + [comun.textura(k, v.astype(np.float32)) for k, v in ATLAS.items()] + [comun.textura(k, np.fromfile(f'{SURSE}/{k}.rgba', np.uint8).reshape(h, l, 4), True) for k, (l, h) in K.get('rgba', {}).items()]
+TX = [comun.textura(MAT[k][1], imagine(m, l), 'sticla' in k) for k, (m, l) in K.get('tx', {}).items()] + [comun.textura(k, v.astype(np.float32)) for k, v in ATLAS.items()] + [comun.textura(k, np.fromfile(f'{SURSE}/{k}.rgba', np.uint8).reshape(h, l, 4), True) for k, (l, h) in K.get('rgba', {}).items()] + [comun.textura(k, np.fromfile(f'{SURSE}/{k}.rgba', np.uint8).reshape(h, l, 4)) for k, (l, h) in K.get('rgba_opac', {}).items()]
 if K['placi']: im = bpy.data.images.load(os.path.dirname(os.path.abspath(__file__)) + '/placa.png'); p = np.empty(256 * 64 * 4, np.float32); im.pixels.foreach_get(p); TX.append(comun.textura('urban_placa', p.reshape(64, 256, 4)[::-1] * 255))
 if not TX: TX.append(comun.textura('urban_gol', np.full((8, 8, 4), 128.)))
 comun.scrie_txd(f'{OUT}/{K["model"]}.txd', TX); print('GATA', K['model'], 'dff', n // 1024, 'KB txd', os.path.getsize(f'{OUT}/{K["model"]}.txd') // 1024, 'KB', mo.fete)

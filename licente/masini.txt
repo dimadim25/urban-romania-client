@@ -9,6 +9,8 @@ CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/):
 - Taxi, taxi: "Taxi 2" (https://sketchfab.com/3d-models/taxi-2-0b5310fbf2c14b3e807c63f2ee1ca7bf) de solid3DDD (https://sketchfab.com/solid3ddd)
 - Autobuz, bus: "City Bus - rigged | RoAZ-5236" (https://sketchfab.com/3d-models/city-bus-rigged-5236-36646fcf41da498ca24a02f4b6fb1d95) de Yo.Ri (https://sketchfab.com/grox777);
   am schimbat culorile, inscriptiile si placutele
+- Remorci, artict1 si artict3: "Truck Trailer" (https://sketchfab.com/3d-models/truck-trailer-cd9a5677626f4b648a4a3b1e0d9ca5b9) de cmitche1 (https://sketchfab.com/cmitche1);
+  am curatat lateralele si am adaugat inscriptii
 - sandking: "Tesla Cybertruck" (https://sketchfab.com/3d-models/tesla-cybertruck-f12e67159f75486bb21213e573520612) de Lexyc16 (https://sketchfab.com/Lexyc16)
 - huntley: "Mercedes Benz G-class W263" (https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) de Lexyc16 (https://sketchfab.com/Lexyc16)
 
