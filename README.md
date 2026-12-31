@@ -17,6 +17,7 @@ Programul nu are semnătură digitală, deci Windows poate afișa un avertisment
 - `construieste.py` – produce arhivele și `manifest.json`
 - `noutati.json` – știrile din launcher
 - `server.txt` – adresa serverului (`gazda:port`), în afara git-ului; la publicare vine din secretul `SERVER`
+- `voce/` – sursa vocii se pregateste aici; `voce-client.yml` o compileaza la eticheta `voce-*`
 - `src/` – programul (C#, .NET Framework 4.8, fereastra în `src/pagina/`); `teste/` – testele instalării
 - O versiune nouă se publică prin eticheta git `vX.Y.Z`
 

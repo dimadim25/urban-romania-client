@@ -1,0 +1,46 @@
+# Compileaza sampvoice.asi pentru SA-MP 0.3.7 R3, compatibil cu omp-cef.
+# Sursa: PR #30 din AmyrAhmady/sampvoice (inca neintegrat), pe un commit fixat.
+# Porneste la o eticheta voce-*; publica o versiune "prerelease", din care pachetul nostru ia sampvoice.asi cu SHA-256 fixat.
+name: Client voce
+on:
+  push:
+    tags: ['voce-*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      SURSA: fac8f6518215296af84c9275deb4c2eebb8cc8b2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: nostru
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: xbruno1000x/sampvoice
+          ref: ${{ env.SURSA }}
+          path: sursa
+      - name: Pregatire
+        shell: bash
+        run: |
+          set -euo pipefail
+          python nostru/voce/pregateste.py sursa
+          curl -fsSL -o d3dx.zip https://api.nuget.org/v3-flatcontainer/microsoft.dxsdk.d3dx/9.29.952.8/microsoft.dxsdk.d3dx.9.29.952.8.nupkg
+          echo 'ead0906ae8a26c18a7525da7490127a2110f7c58f18293738283e30e97c6ea4b  d3dx.zip' | sha256sum -c
+          unzip -q d3dx.zip -d d3dx
+      - name: Compilare
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S sursa -B build -A Win32 -DBUILD_SERVER=OFF -DBUILD_CLIENT=ON -DSAMP_VERSION=R3 "-DD3DX9_ROOT=$(cygpath -m "$PWD")/d3dx/build/native"
+          grep -q 'SAMP_R3' build/client/sampvoice-client.vcxproj
+          cmake --build build --config Release --target sampvoice-client
+          sha256sum build/client/Release/sampvoice.asi
+      - name: Publicare
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/client/Release/sampvoice.asi --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "sampvoice.asi R3 $SURSA" --notes "Componenta interna, compilata din https://github.com/xbruno1000x/sampvoice/commit/$SURSA (MIT). Jucatorii folosesc UrbanRomania.exe."

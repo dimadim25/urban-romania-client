@@ -53,7 +53,7 @@ foreach (var (c, p) in new[] { ("SALodLights.asi", "ultra"), ("III.VC.SA.LimitAd
 { Scrie(c, "mod"); st.fisiere.Add(new FisierInstalat { cale = c, sha256 = Nucleu.Sha256(P(c)), pachet = p }); }
 File.Delete(P("SALodLights.asi"));   // mutat de mana de jucator
 File.WriteAllText(P("UrbanRomania/stare.json"), JsonSerializer.Serialize(st)); await Act(m, "medium");
-Ok("trecere de la ultra 0.1.4", N().AlteModuri().SequenceEqual(new[] { "scripts/alt.asi" }) && File.Exists(P("skygfx.asi")) && N().Stare.pachete.Count == 2);
+Ok("trecere de la ultra 0.1.4", N().AlteModuri().SequenceEqual(new[] { "scripts/alt.asi" }) && File.Exists(P("skygfx.asi")) && N().Stare.pachete.Count == m.niveluri["medium"].Count);
 await Act(m, "low");
 
 var x = Clona(); x.pachete[1].sha256 = new string('0', 64); await Refuza("hash gresit", x);

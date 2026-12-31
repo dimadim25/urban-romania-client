@@ -36,9 +36,16 @@ pachete = {
                ("skygfx.ini", (R / "pachete/medium/skygfx.ini").read_bytes()),
                *lic("silentpatch", "skygfx", "gpl-3")],
 }
+# Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
+baza = ["interfata"]
+if "sampvoice.asi" in arhive:
+    X = "build/native/release/bin/x86/"
+    pachete["voce"] = [*((n, arhive[n]) for n in ("sampvoice.asi", "bass.dll", "bass_fx.dll")),
+                       *din("d3dx.zip", lambda n: n in (X + "D3DX9_43.dll", X + "D3DCompiler_43.dll"), X), *lic("sampvoice", "bass", "microsoft-d3dx")]
+    baza.append("voce")
 manifest = {"format": 1, "versiune": eticheta, "pachete": [],
             # "ultra" ramane numai pentru programele pana la 0.1.4: WidescreenFix, SALodLights si LimitAdjuster inchideau sau blocau jocul
-            "niveluri": {"low": ["interfata"], "medium": ["interfata", "medium"], "ultra": ["interfata", "medium"]}}
+            "niveluri": {"low": baza, "medium": [*baza, "medium"], "ultra": [*baza, "medium"]}}
 vazute = set()
 for id_, fisiere in pachete.items():
     z = O / f"{id_}.zip"
