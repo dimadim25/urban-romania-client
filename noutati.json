@@ -1,6 +1,11 @@
 [
  {
   "data": "31 decembrie 2026",
+  "titlu": "Voce in joc",
+  "text": "Tine apasat N ca sa vorbesti. F2 schimba distanta, iar F11 deschide setarile vocii."
+ },
+ {
+  "data": "31 decembrie 2026",
   "titlu": "Joburi noi in oras",
   "text": "Taximetrist, sofer de autobuz, camionagiu si curier, fiecare cu locul lui pe harta."
  },
