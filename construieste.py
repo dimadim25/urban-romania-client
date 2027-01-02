@@ -48,8 +48,10 @@ def repara(asi):
 pachete["puternic"] = [(n, c) for n, c in pachete["medium"] if n != "skygfx.ini"] + [
     ("skygfx.ini", (R / "pachete/puternic/skygfx.ini").read_bytes()), ("data/colorcycle.dat", (R / "pachete/puternic/colorcycle.dat").read_bytes())]
 pachete["masini"] = [*((f"masini/{f.name}", f.read_bytes()) for f in sorted((R / "pachete/masini").iterdir())), *lic("masini")]
+# Personajele noi stau tot in folderul "masini" al jocului: de acolo launcherul pune orice model in gta3.img, dupa nume
+pachete["haine"] = [*((f"masini/{f.name}", f.read_bytes()) for f in sorted((R / "pachete/haine").iterdir())), *lic("haine")]
 # Vocea: in toate nivelurile, separat de interfata ca sa nu se descarce din nou cele 180 MB
-baza = ["interfata", "masini"]
+baza = ["interfata", "masini", "haine"]
 if "sampvoice.asi" in arhive:
     X = "build/native/release/bin/x86/"
     pachete["voce"] = [*((n, arhive[n]) for n in ("sampvoice.asi", "bass.dll", "bass_fx.dll")),
