@@ -1,6 +1,11 @@
 [
  {
   "data": "2 ianuarie 2027",
+  "titlu": "Sectia de politie",
+  "text": "Interior nou, uniforme romanesti si armurerie. Vrei sa fii politist? Depune cererea la receptie."
+ },
+ {
+  "data": "2 ianuarie 2027",
   "titlu": "Alege-ti personajul",
   "text": "La contul nou iti alegi personajul dintre opt modele noi. Hainele le schimbi oricand din magazine."
  },

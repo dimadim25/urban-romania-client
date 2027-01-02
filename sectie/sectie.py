@@ -44,12 +44,13 @@ def panou(k, ax, c, s, a, b, z0, z1, rama=True):
     if rama: e = .03; lo, hi = sorted((c, c + s * .028)); cutie(*((lo, a - e, z0 - e, hi, b + e, z1 + e) if ax == 'x' else (a - e, lo, z0 - e, b + e, hi, z1 + e)), 'negru', pas=3, fete='xXyYZz')
 COL = []                                                            # (model, x, y, z, rx, ry, rz)
 def zid(ax, c, a, b, h=H):
-    """pereti SA-MP ascunsi in ai nostri (9,63 si 3,21 m, grosi de 18 cm); h mai mic = intrat in podea, pentru mobila"""
+    """pereti SA-MP ascunsi in ai nostri (9,63 si 3,21 m, grosi de 18 cm); h mai mic = intrat in podea, pentru mobila. Ultima bucata se suprapune inapoi, nu iese in afara."""
+    a0 = a
     while b - a > .05:
-        L, mo = (9.63, 19449) if b - a >= 9.6 else (3.21, 19357); u = a + L / 2 if b - a >= L else (a + b) / 2
-        if b - a < L - .05 and b - a < 3.21 and h == H and b - a < 3.0: SCURT.append((ax, c, a, b))
+        L, mo = (9.63, 19449) if b - a >= 9.6 else (3.21, 19357); u = a + L / 2
+        if a + L > b + .02: u = b - L / 2; assert u - L / 2 >= a0 - .25 or h == H, ('prea scurt', ax, c, a0, b)
         COL.append((mo, c, u, h - 1.75, 0, 0, 0) if ax == 'x' else (mo, u, c, h - 1.75, 0, 0, 90)); a += L
-SCURT = []
+def lada(x, y, h, rz=0): COL.append((11729, x, y, h - 2.05, 0, 0, rz))          # dulap SA-MP de 67 x 51 cm, ascuns in mobila mica
 # ---- camerele
 cutie(0, 0, -.1, 21, 14, 0, 'podea', 2., 'Z', .7); p = [(0, 14, H), (21, 14, H), (21, 0, H), (0, 0, H)]; patrat(p, [(0, 14 / 1.2), (21 / 1.2, 14 / 1.2), (21 / 1.2, 0), (0, 0)], 'tavan', .9)
 perete('y', 0, 0, 21, [(4.2, 6.0, 2.4)]); perete('x', 0, 0, 8); perete('x', 21, 0, 14); perete('y', 14, 4.5, 21)
@@ -58,7 +59,7 @@ perete('y', 8, 0, 10.5); perete('x', 10.5, 0, 14, [(1.2, 3.0, 2.4), (8.7, 10.1, 
 LUM = [(2.6, 2.2), (2.6, 5.6), (5.25, 2.2), (7.9, 2.2), (7.9, 5.6), (5.25, 5.9), (11.5, 2), (11.5, 6), (14.5, 2), (14.5, 5.8), (18.5, 2), (18.5, 5.8), (6, 11), (9, 11), (12.25, 9.3), (15.75, 9.3), (19.2, 9.3), (12.25, 12.4), (15.75, 12.4), (19.2, 12.4)]
 for x, y in LUM: cutie(x - .62, y - .32, H - .05, x + .62, y + .32, H, 'metal', fete='xXyY', pas=2); patrat([(x - .58, y + .28, H - .045), (x + .58, y + .28, H - .045), (x + .58, y - .28, H - .045), (x - .58, y - .28, H - .045)], [(0, 0), (1, 0), (1, 1), (0, 1)], 'lumina', 2)
 # ---- holul
-cutie(4.2, -.07, 0, 5.08, -.02, 2.4, 'usa', 9, 'Y', 3); Q[-1] = (Q[-1][0], [(0, 0), (1, 0), (1, 1), (0, 1)], 'usa'); cutie(5.12, -.07, 0, 6.0, -.02, 2.4, 'usa', 9, 'Y', 3); Q[-1] = (Q[-1][0], [(1, 0), (0, 0), (0, 1), (1, 1)], 'usa')
+cutie(4.2, .03, 0, 5.08, .098, 2.4, 'usa', 9, 'Y', 3); Q[-1] = (Q[-1][0], [(0, 0), (1, 0), (1, 1), (0, 1)], 'usa'); cutie(5.12, .03, 0, 6.0, .098, 2.4, 'usa', 9, 'Y', 3); Q[-1] = (Q[-1][0], [(1, 0), (0, 0), (0, 1), (1, 1)], 'usa')
 panou('iesire', 'y', .1, 1, 4.7, 5.5, 2.5, 2.7)
 cutie(2.6, 5.5, 0, 8.4, 6.05, 1.05, 'bleumarin', 1); cutie(2.5, 5.38, 1.05, 8.5, 6.15, 1.11, 'lemn', 1, 'xXyYZz'); cutie(2.58, 5.47, .46, 8.42, 5.5, .58, 'lumina', 1, 'y', 1); cutie(2.6, 5.5, 0, 3.15, 7.0, 1.05, 'bleumarin', 1, 'xXY'); cutie(2.5, 6.05, 1.05, 3.25, 7.1, 1.11, 'lemn', 1, 'xXYZ')
 panou('sectia', 'y', 5.5, -1, 4.6, 6.4, .06, .42, False)
@@ -87,19 +88,21 @@ cutie(14.0, 2.1, .4, 17.2, 2.55, .47, 'lemn', 1, 'xXyYZz'); [cutie(x, 2.15, 0, x
 cutie(20.55, .9, 0, 20.9, 7.1, .95, 'metal', 1, 'xyY'); cutie(20.45, .85, .95, 20.9, 7.15, 1.0, 'negru', 1, 'xyYZ'); cutie(20.84, .9, 1.05, 20.9, 7.1, 2.65, 'negru', 1, 'x')
 for z in (1.35, 1.8, 2.25): cutie(20.72, 1.1, z, 20.84, 6.9, z + .03, 'metal', 1, 'xyYZz')
 panou('armurerie', 'x', 20.9, -1, 3.2, 4.8, 2.72, 3.1)
-cutie(16.2, 7.35, 0, 19.2, 7.9, .9, 'metal', 1, 'xXy'); cutie(16.1, 7.25, .9, 19.3, 7.9, .96, 'lemn', 1, 'xXyZ'); panou('mare', 'y', 7.9, -1, 15.6, 19.8, 1.75, 2.57); steag(14.4, 7.5, 'ro'); panou('vestiar', 'y', .1, 1, 15.0, 16.2, 2.3, 2.6)
+cutie(16.0, 7.35, 0, 19.3, 7.9, .9, 'metal', 1, 'xXy'); cutie(15.9, 7.25, .9, 19.4, 7.9, .96, 'lemn', 1, 'xXyZ'); panou('mare', 'y', 7.9, -1, 15.6, 19.8, 1.75, 2.57); steag(14.4, 7.5, 'ro'); panou('vestiar', 'y', .1, 1, 15.0, 16.2, 2.3, 2.6)
 # ---- biroul de arest
-cutie(6.6, 11.2, .72, 9.0, 12.1, .78, 'lemn', 1, 'xXyYZz'); [cutie(x, 11.25, 0, x + .06, 12.05, .72, 'negru', pas=2) for x in (6.65, 8.89)]; birou_pc(7.3, 11.6, .78); cutie(8.2, 11.45, .78, 8.6, 11.8, .81, 'lumina', pas=2)
+cutie(6.6, 11.2, .72, 9.0, 12.1, .78, 'lemn', 1, 'xXyYZz'); cutie(6.7, 11.3, 0, 8.9, 12.0, .72, 'bleumarin', 1, 'xXyY'); birou_pc(7.3, 11.6, .78); cutie(8.2, 11.45, .78, 8.6, 11.8, .81, 'lumina', pas=2)
 panou('scara', 'x', 4.6, 1, 9.2, 10.8, .95, 2.35); panou('mare', 'y', 13.9, -1, 5.6, 9.8, 1.75, 2.57); panou('afis4', 'y', 8.1, 1, 6.0, 6.8, 1.4, 2.5); cutie(4.62, 12.6, 0, 5.1, 13.9, 1.9, 'metal', 1, 'XyZ'); banca(7.6, 8.14, 'y', 3); planta(10.0, 13.5)
 # ---- celulele: gratiile sunt obiecte SA-MP; deasupra lor, o grinda
 cutie(10.6, 10.5, 2.5, 20.9, 10.7, H, 'bleumarin', 1, 'yYz')
 for i, x in enumerate((10.6, 14.1, 17.6)):
     panou(f'c{i + 1}', 'y', 10.5, -1, x + 1.2, x + 2.1, 2.68, 2.9); cutie(x + 2.35, 11.6, .38, x + 3.28, 13.88, .5, 'bleumarin', 1, 'xyZ'); cutie(x + 2.35, 11.6, 0, x + 3.28, 13.88, .38, 'metal', 1, 'xy'); cutie(x + 2.45, 13.3, .5, x + 3.2, 13.8, .6, 'lumina', 1, 'xyZ', 2); cutie(x + .1, 13.3, 0, x + .55, 13.88, .42, 'lumina', 1, 'xXyZ', 2)
-    COL.extend([(19303, x + .875 + .02, 10.55, 1.25, 0, 0, 0), (19302, x + 2.625 + .02, 10.55, 1.25, 0, 0, 0)]); zid('y', 12.7, x + 2.35, x + 3.28, .48)
+    COL.extend([(19303, x + .875 + .02, 10.55, 1.25, 0, 0, 0), (19302, x + 2.625 + .02, 10.55, 1.25, 0, 0, 0)]); [lada(x + 2.82, q, .48) for q in (11.9, 12.7, 13.55)]
 # ---- coliziunile
 zid('y', 0, 0, 21); zid('x', 0, 0, 8); zid('x', 21, 0, 14); zid('y', 14, 4.5, 21); zid('y', 8, 0, 10.5); zid('y', 8, 12.5, 21); zid('x', 4.5, 8, 14)
 for c, L in ((10.5, ((-2.01, 1.2), (3.0, 6.21), (5.49, 8.7), (10.1, 13.31), (10.8, 14.01))), (12.5, ((-.01, 3.2), (4.6, 7.81), (4.79, 8.0))), (14.0, ((10.75, 13.96),)), (17.5, ((10.75, 13.96),))): [zid('x', c, a, b) for a, b in L]
-zid('y', 5.77, 2.6, 8.4, 1.1); zid('x', 2.87, 5.5, 7.0, 1.1); zid('y', .4, 13.0, 18.2, 2.0); zid('x', 20.72, .9, 7.1); zid('y', 7.62, 16.2, 19.2, .95); zid('y', 11.65, 6.6, 9.0, .78); zid('x', 4.86, 12.6, 13.9, 1.9); zid('y', 2.32, 14.0, 17.2, .46); zid('x', .4, 1.1, 4.2, .46); zid('y', .4, 6.9, 10.0, .46)
+zid('y', 5.77, 2.6, 8.4, 1.1); lada(2.87, 6.4, 1.05, 90); lada(2.87, 6.65, 1.05, 90); zid('y', .4, 13.0, 18.2, 2.0); zid('x', 20.72, .9, 7.1); zid('y', 7.62, 16.0, 19.3, .95); [lada(q, 11.65, .72) for q in (7.1, 7.8, 8.5)]; [lada(4.87, q, 1.85, 90) for q in (12.96, 13.54)]
+for x in (5.25, 15.75):
+    for y in (4.6, 9.4): COL.append((19379, x, y, -.1, 0, 90, 0))                                    # podeaua
 # ---- plasa Blender, cu lumina calculata
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; MN = ['perete', 'podea', 'tavan', 'lemn', 'metal', 'negru', 'bleumarin', 'dulap', 'usa', 'panouri', 'frunza', 'lumina']; V = np.array([c for q in Q for c in q[0]]); UV = np.array([c for q in Q for c in q[1]]); MI = np.array([MN.index(q[2]) for q in Q]); F = np.arange(len(V)).reshape(-1, 4)
 me = bpy.data.meshes.new('s'); me.from_pydata(V.tolist(), [], F.tolist()); TEX = {}; CUL = {}
@@ -124,7 +127,7 @@ mat = lambda t: ch(7, ch(1, struct.pack('<I4BIIfff', 0, 255, 255, 255, 255, 0, 1
 for j in range(len(MN)): q = T3[M3 == j]; bm += struct.pack('<2I', q.size, j) + q.astype('<u4').tobytes()
 d = ch(0x10, ch(1, struct.pack('<3I', 1, 0, 0)) + ch(0xE, ch(1, struct.pack('<I12fiI', 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0x20003)) + ch(3, ch(0x253F2FE, b'wshxrefhse2'))) + ch(0x1A, ch(1, struct.pack('<I', 1)) + ch(0xF, ch(1, g) + ml + ch(3, ch(0x50E, bm)))) + ch(0x14, ch(1, struct.pack('<4I', 0, 0, 5, 0)) + ch(3, b'')) + ch(3, b''))
 open(f'{OUT}/wshxrefhse2.dff', 'wb').write(d); comun.scrie_txd(f'{OUT}/wshxrefhse2.txd', [comun.textura('sp_' + k, TEX[k]) for k in MN]); print('GATA fete', len(T3), 'varfuri', nv, len(d) // 1024, 'KB txd', os.path.getsize(f'{OUT}/wshxrefhse2.txd') // 1024, 'KB; coliziuni', len(COL))
-np.savez(f'{OUT}/date.npz', col=np.array(COL, float)); open(f'{OUT}/coliziuni.inc', 'w').write(',\n'.join('    { %d, %.3f, %.3f, %.3f, %.1f, %.1f, %.1f }' % c for c in COL) + '\n')
+np.savez(f'{OUT}/date.npz', col=np.array(COL, float)); open(f'{OUT}/coliziuni.inc', 'w').write(',\n'.join('    { %.1f, %.3f, %.3f, %.3f, %.1f, %.1f, %.1f }' % c for c in COL) + '\n')
 # ---- pozele: exact ce contine fisierul (textura x lumina din varfuri)
 if POZE:
     sys.path.insert(0, '/home/samp/.cache/urban-haine/samp'); import kit
