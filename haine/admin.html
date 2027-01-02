@@ -19,7 +19,14 @@ async function sport(cine, sursa) {
   await document.fonts.load('900 40px U'); const x = c.getContext('2d'), im = new Image(); im.src = sursa; await im.decode(); x.drawImage(im, 0, 0);
   const l = new Image(); l.src = 'data:image/svg+xml;base64,' + btoa(document.querySelector('#logo').innerHTML); await l.decode();
   const D = x.getImageData(0, 0, 1024, 1024), d = D.data, NEGRU = (v) => [v * .95, v * .97, v * 1.05], ROSU = (v) => [v, v * .11, v * .13];
+  const IN = (X, a, b) => X > a && X < b, GRI = (v) => [v, v, v * 1.02];
   const R = {
+    // personajele de inceput: aceleasi croieli, alte culori decat in magazine
+    stricou: (h, s, v, X, Y) => (IN(X, 325, 705) && Y > 25 && Y < 885 && !(Y > 455 && Y < 525 && IN(X, 468, 556) && v < 40) || Y > 440 && Y < 600 && (X < 320 || X > 700) && h > 190 && h < 240 && s > .25) ? GRI(Math.min(232, (IN(X, 435, 590) && IN(Y, 540, 755) ? Math.min(v, 114) : v) * 1.85)) : 0,
+    shanorac: (h, s, v, X, Y) => h < 45 && s > .2 && v < 115 && (X > 325 && X < 710 && Y < 980 || Y > 445 && Y < 722) ? [v * .5, v * .78, v * 1.75] : 0,
+    scamasa: (h, s, v) => h > 325 && s > .15 ? [v * .66, v * .82, v * 1.02] : 0,
+    sbluza: (h, s, v) => h > 95 && h < 175 && s > .12 ? [Math.min(245, v * 1.42), Math.min(240, v * 1.37), Math.min(228, v * 1.28)] : 0,
+    sfhanorac: (h, s, v, X, Y) => Y > 745 && Y < 795 && (X < 330 || X > 695) && h > 60 && h < 200 ? GRI(v * .9) : h > 85 && h < 165 && s > .3 ? GRI(Math.min(235, v * 1.25)) : h > 265 && h < 325 && s > .3 ? [34, 35, 37] : 0,
     trening: (h, s, v, X, Y) => (h < 14 || h > 344) && s > .45 && (Y < 850 || X > 330 && X < 700) ? NEGRU(v * .34) : s < .2 && v > 75 && (Y < 415 && (Math.abs(X - 145) < 14 || Math.abs(X - 883) < 14) || Y > 435 && Y < 830 && (X < 330 || X > 700) || Y > 440 && Y < 492 && Math.abs(X - 512) > 30 && X > 330 && X < 700) ? ROSU(Math.min(230, v * 1.15)) : 0,
     hanorac: (h, s, v, X, Y) => h < 45 && s > .2 && v < 115 && (X > 325 && X < 710 && Y < 980 || Y > 445 && Y < 722) ? NEGRU(v * .62) : 0,
     bluza: (h, s, v, X, Y) => h > 195 && h < 240 && s > .5 ? ROSU(Math.min(225, v * 1.25)) : X > 330 && X < 700 && Y < 815 && s < .16 && v > 90 && (Y < 430 || Math.abs(X - 507) > 9) || X > 535 && X < 615 && Y > 495 && Y < 535 && s < .3 ? NEGRU(v * .2) : 0,
@@ -29,7 +36,7 @@ async function sport(cine, sursa) {
   x.putImageData(D, 0, 0);
   const spate = (cx, cy, k, rot = Math.PI) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(k, k); x.textAlign = 'center'; x.fillStyle = '#f2f4f7'; x.font = '800 40px U'; x.letterSpacing = '9px'; x.fillText('URBAN', 4, -14); x.fillStyle = '#ff2b36'; x.font = 'italic 900 68px U'; x.letterSpacing = '3px'; x.fillText('ADMIN', 0, 44); [['#0a3fb5', -108], ['#fcd116', -36], ['#ce1126', 36]].forEach(([q, p]) => { x.fillStyle = q; x.fillRect(p, 58, 72, 7); }); x.restore(); };
   const sigla = (cx, cy, k) => x.drawImage(l, cx - k / 2, cy - k / 2, k, k);
-  ({ trening: () => { spate(512, 285, 1); sigla(590, 600, 56); }, hanorac: () => { spate(512, 170, .84); sigla(592, 505, 56); }, bluza: () => { spate(512, 140, .9); sigla(592, 620, 56); }, fhanorac: () => { spate(512, 185, .95); sigla(583, 615, 58); }, fsala: () => { spate(512, 130, .85); spate(512, 655, .62, 0); } })[cine]();
+  ({ trening: () => { spate(512, 285, 1); sigla(590, 600, 56); }, hanorac: () => { spate(512, 170, .84); sigla(592, 505, 56); }, bluza: () => { spate(512, 140, .9); sigla(592, 620, 56); }, fhanorac: () => { spate(512, 185, .95); sigla(583, 615, 58); }, fsala: () => { spate(512, 130, .85); spate(512, 655, .62, 0); } })[cine]?.();
   return c.toDataURL('image/png');
 }
 </script>

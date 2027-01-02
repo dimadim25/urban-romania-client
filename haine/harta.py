@@ -15,3 +15,6 @@ HAINE = {
 # Nu folosi 163 (bmyboun) si 164 (wmyboun): SA-MP are modelele lor in SAMP.img si le acopera pe ale noastre.
 # Numai pentru /aduty, nu in magazine (admin.html, admin.js): skin -> (varianta, personaj)
 ADMIN = {171: ("trening", "Male_Adult_10"), 172: ("fhanorac", "Female_Adult_12")}
+# Personajele de inceput (gInceput de pe server), nu se vand: skin -> (varianta din admin.html sau None, personaj)
+INCEPUT = {18: (None, "Delivery_Male_01"), 45: (None, "Wood_Male_01"), 97: ("stricou", "Male_Adult_16"), 154: ("shanorac", "Male_Adult_20"),
+           138: ("scamasa", "Female_Adult_01"), 139: ("sbluza", "Female_Adult_17"), 140: (None, "Sports_Female_02"), 251: ("sfhanorac", "Female_Adult_12")}
