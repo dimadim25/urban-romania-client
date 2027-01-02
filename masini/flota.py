@@ -65,8 +65,22 @@ CFG['ambulanta']['mat'] = {k: (v if v[1] else ('sticla', T('vt_sticla', .3, .6))
 CFG['elicopter'] = dict(dosar='elicopter', model='polmav', tip='elicopter', raza=.35, fata='-y', z=1.6, susp=(2.0, .50, -.20), rotor='Object_7', coada='Object_10', sofer=(.36, 1.9, -.25), spate=(.36, .2, -.25), scot=[], tinta_rest=.15,
     mat={'BODY': ('caros', T('eli_caros', .12, .4)), 'frame': ('metal', T('eli_metal', .05, .2)), 'GLASS': ('sticla', N(12, 15, 18, .35, .7, 130)), 'interior': ('int', T('eli_int', 0, .05))},
     tx={'caros': ('BODY', 2048), 'metal': ('frame', 512), 'int': ('interior', 512)}, tinte=dict(Object_47=12000, Object_48=5000, Object_49=4500, Object_51=2200, Object_7=2000, Object_10=1200, Object_13=600, Object_42=300, Object_18=900, Object_30=900, Object_24=1000, Object_36=1000))
+CFG['vitopol'] = dict(CFG['vito'], model='burrito', raza=.35, politie=True, rampa_y=.95, desen=dict(yc=0, L=5.8, H=2.2, W=2.1, tex='vt_politie', HA=2048, loc={'dreapta': (0, 0, 1500, 570), 'stanga': (0, 580, 1500, 570), 'sus': (1510, 0, 530, 1464), 'fata': (0, 1170, 740, 775), 'spate': (760, 1170, 740, 775)}))
+uf = {'B': (1100, 200, 600, 500, 500, 250), 'S': (900, 180, 500, 500, 400, 200)}             # usile: vopsea, geam, ornament, caros, plastic, textil
+BT = {27: 3500, 28: 7500, 29: 4000, 30: 2500, 31: 1200, 32: 600, 34: 900, 35: 3000, 36: 1200, 39: 700, 40: 700, 41: 900, 42: 500, 43: 400, 44: 500, 45: 300, 54: 900, 57: 2200, 59: 500, 63: 500, 65: 700, 66: 400, 67: 500, 70: 400}
+for a, t in (((4, 5, 6, 9, 12, 10), 'B'), ((112, 113, 114, 117, 120, 118), 'B'), ((16, 17, 18, 20, 23, 21), 'S'), ((124, 125, 126, 128, 131, 129), 'S')): BT.update(zip(a, uf[t]))
+RB = [[72, 82, 93, 103], [75, 85, 92, 102], [76, 86, 96, 106], [73, 83, 94, 104]]
+for g_, t in zip(RB, (900, 500, 150, 120)): BT.update({i: t for i in g_})
+ob_ = lambda *a: ' '.join(f'Object_{i}' for i in a)
+CFG['bmwpol'] = dict(dosar='bmwpol', model='copcarsf', raza=.35, lung=5.06, fata='-x', z=.76, placi=(.525, .88), tinta_rest=.03, tinte={f'Object_{k}': v for k, v in BT.items()},
+    scot=ob_(7, 8, 11, 13, 14, 19, 22, 24, 25, 47, 49, 51, 52, 55, 56, 58, 60, 61, 62, 74, 77, 78, 79, 80, 84, 87, 88, 89, 90, 95, 97, 98, 99, 100, 105, 107, 108, 109, 110, 115, 116, 119, 121, 122, 127, 130, 132, 133).split(),
+    mat={'body_texture': ('vopsea', T('bm_caros', .16, .5)), 'exterior_body': ('alb', N(236, 236, 236, .16, .5)), 'exterior_white_paint': ('alb', N(236, 236, 236, .16, .5)), 'exterior_glass_tinted': ('sticla', STICLA), 'exterior_chrome_black': ('negru', N(24, 24, 26, .15, .4)), 'exterior_chrome_rough': ('crom', N(165, 168, 174, .3, .6)), 'interior_textil': ('int1', N(40, 40, 43)), 'interior_textil_2': ('int2', N(64, 64, 68)), 'interior_plastic': ('int3', N(34, 34, 36)), 'texture_interior': ('int', T('bm_int', 0, .05)), 'dark': ('negru3', NEGRU), 'exterior_glass_clear_red': ('stopst', N(170, 10, 12, .3, .7, 170)), 'exterior_plastic_matt': ('plastic', NEGRU), 'bmw_logo': ('sigla', T('bm_sigla', .1, .3)),
+         'exterior_black_gloss.001': ('negru2', N(14, 14, 15, .25, .5)), 'exterior_black_gloss': ('negru2', N(14, 14, 15, .25, .5)), 'exterior_black_gloss.002': ('negru2', N(14, 14, 15, .25, .5)), 'exterior_black_gloss.003': ('negru2', N(14, 14, 15, .25, .5)), 'exterior_glass_clear': ('farst', N(225, 232, 240, .3, .7, 80)), 'tailights_red_part': ('stop', STOP), 'emit_red': ('stop2', N(225, 20, 16, .1, .5)), 'emit_headlights': ('far', FAR), 'exterior_glass_rough': ('girofar', N(20, 50, 235, .25, .6, 200)), 'emit_blue': ('albastru', N(20, 50, 235, .25, .6)), 'exterior_chrome_rough.002': ('janta', N(150, 153, 160, .25, .5)), 'tireV1.001': ('anv', ANVELOPA)},
+    mat_ob={'Object_68': 'albastru'},                               # girofarul romanesc este numai albastru
+    tx={'vopsea': ('body_texture', 2048), 'int': ('texture_interior', 256), 'sigla': ('bmw_logo', 64)}, roti=[[f'Object_{i}' for i in g_] for g_ in RB],
+    parti={'door_rf': ob_(4, 5, 6, 9, 10, 12), 'door_lf': ob_(112, 113, 114, 117, 118, 120), 'door_rr': ob_(16, 17, 18, 20, 21, 23), 'door_lr': ob_(124, 125, 126, 128, 129, 131)}, bal={'door_rf': (.93, .98, .70), 'door_rr': (.93, -.19, .70)})
 # suspensia din handling.cfg (forta, limita de sus, limita de jos): cu ea se afla cat ridica jocul caroseria fata de roti
-for k_, v_ in dict(e46=(1.1, .32, -.14), octavia=(1.2, .28, -.20), a4=(1.4, .37, -.17), vito=(2.6, .35, -.15), ambulanta=(1.0, .40, -.20)).items(): CFG[k_]['susp'] = v_
+for k_, v_ in dict(e46=(1.1, .32, -.14), octavia=(1.2, .28, -.20), a4=(1.4, .37, -.17), vito=(2.6, .35, -.15), vitopol=(1.3, .40, -.25), bmwpol=(1.1, .28, -.17), ambulanta=(1.0, .40, -.20)).items(): CFG[k_]['susp'] = v_
 K = CFG[NUME]
 
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{SURSE}/{K["dosar"]}/scene.gltf')
@@ -162,7 +176,7 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH']:
         gr = np.array([rad(a) for a in q['vi'][:, 0]])
     for g in np.unique(gr):
         for m in np.unique(q['mi'][gr == g]):
-            t = np.nonzero((gr == g) & (q['mi'] == m))[0]; i = (t[:, None] * 3 + np.arange(3)).ravel(); B.append(dict(v=q['v'][i], n=q['n'][i], uv=q['uv'][i], f=np.arange(len(i)).reshape(-1, 3), m=K['mat'][o.data.materials[m].name][0], o=o.name))
+            t = np.nonzero((gr == g) & (q['mi'] == m))[0]; i = (t[:, None] * 3 + np.arange(3)).ravel(); B.append(dict(v=q['v'][i], n=q['n'][i], uv=q['uv'][i], f=np.arange(len(i)).reshape(-1, 3), m=K.get('mat_ob', {}).get(o.name) or K['mat'][o.data.materials[m].name][0], o=o.name))
 if 'roata_zona' in K:                                              # din piesele rotilor ramane numai roata din spate dreapta
     ob, (x0, x1) = K['roata_zona']; ob = ob.split()
     for b in [b for b in B if b['o'] in ob]:
@@ -251,16 +265,22 @@ pid = {id(b) for v in parti.values() for b in v}; corp = [b for b in corp if id(
 ATLAS = {}
 if K.get('politie'):
     M = json.load(open(COL + '/marimi.json')); C = {k: np.fromfile(f'{COL}/{k}.rgba', np.uint8).reshape(h, l, 4) for k, (l, h) in M.items()}
-    LA, HA = 2048, 1024; at = np.full((HA, LA, 4), 236, np.uint8); loc = {'dreapta': (0, 0, 1380, 480), 'stanga': (0, 512, 1380, 480), 'sus': (1400, 0, 440, 1012), 'fata': (1856, 0, 184, 148), 'spate': (1856, 160, 184, 148)}
+    DS = K.get('desen', {}); LA, HA = 2048, DS.get('HA', 1024); at = np.full((HA, LA, 4), 236, np.uint8); loc = DS.get('loc') or {'dreapta': (0, 0, 1380, 480), 'stanga': (0, 512, 1380, 480), 'sus': (1400, 0, 440, 1012), 'fata': (1856, 0, 184, 148), 'spate': (1856, 160, 184, 148)}
     for k, (x, y, l, h) in loc.items():
         i = bpy.data.images.new(k, C[k].shape[1], C[k].shape[0], alpha=True); i.pixels.foreach_set((C[k][::-1].astype(np.float32) / 255).ravel()); i.scale(l, h); p = np.empty(l * h * 4, np.float32); i.pixels.foreach_get(p); at[y:y + h, x:x + l] = np.clip(p.reshape(h, l, 4)[::-1] * 255 + .5, 0, 255)
-    ATLAS['ds_politie'] = at; MAT['vopsea'] = ((255, 255, 255, 255), 'ds_politie', .16, .5); yo = 0
+    ATLAS[DS.get('tex', 'ds_politie')] = at; MAT['vopsea'] = ((255, 255, 255, 255), DS.get('tex', 'ds_politie'), .16, .5); yo = 0; q_ = np.vstack([b['v'] for b in corp + [x for v in parti.values() for x in v] if b['m'] == 'vopsea']); print('corp vopsit', q_.min(0).round(2), q_.max(0).round(2))
     for b in corp + [x for v in parti.values() for x in v]:
         if b['m'] != 'vopsea': continue
-        v = b['v'] / 1.08; uv = np.zeros((len(v), 2))
+        v = b['v'] / (1 if DS else 1.08); uv = np.zeros((len(v), 2))
         for t in b['f']:
             p = v[t]; n = np.cross(p[1] - p[0], p[2] - p[0]); n = n / (np.linalg.norm(n) + 1e-12); n = n if np.dot(n, b['n'][t].mean(0)) > 0 else -n; mz = p.mean(0)
             k = ('dreapta' if n[0] > 0 else 'stanga') if abs(n[0]) > .55 else 'sus' if n[2] > .55 else 'fata' if mz[1] > 0 else 'spate'
+            if DS:                                                 # colantare desenata pe masura masinii, in metri
+                L_, H_, W_ = DS['L'], DS['H'], DS['W']; y, z = p[:, 1] - DS['yc'], p[:, 2]
+                if k in ('dreapta', 'stanga'): u = np.column_stack([.5 + (y if k == 'dreapta' else -y) / L_, 1 - z / H_])
+                elif k == 'sus': u = np.column_stack([.5 + p[:, 0] / W_, .5 - y / L_])
+                else: u = np.column_stack([.5 + (-p[:, 0] if k == 'fata' else p[:, 0]) / W_, 1 - z / H_])
+                x, yy, l, h = loc[k]; u = np.clip(u, .003, .997); uv[t] = (np.array([x, yy]) + u * (l, h)) / (LA, HA); continue
             z = p[:, 2] - .13; y = p[:, 1] * (4.45 / 4.23)           # Dusterul este mai inalt si mai scurt decat Loganul pe care s-a desenat
             if k in ('dreapta', 'stanga'): u = np.column_stack([(y + 2.3) / 4.6 if k == 'dreapta' else (2.3 - y) / 4.6, 1 - z / 1.6])
             elif k == 'sus': u = np.column_stack([(p[:, 0] + 1) / 2, (2.3 - y) / 4.6])
@@ -280,7 +300,7 @@ if K['placi']:
     for z, sg in zip(K['placi'], (1, -1)):
         z *= 1; y = raza_y(z, sg); print('placa', sg, round(y, 3)); ad += piese.placa(y + sg * .012, z, sg)
 if K.get('politie'):
-    V = np.vstack([b['v'] for b in corp if b['m'] in ('vopsea', 'parti')]); q = V[(abs(V[:, 1] - .05) < .25) & (abs(V[:, 0]) < .3)]; zt = q[:, 2].max(); mx = V[(abs(V[:, 1] - .05) < .2)][:, 2].max(); d = np.array([0, .05 - piese.Y, max(zt + .10, mx + .02) - piese.Z]); print('plafon', round(zt, 3), round(mx, 3)); ad += [dict(q, v=q['v'] + d) for q in piese.rampa()]
+    V = np.vstack([b['v'] for b in corp if b['m'] in ('vopsea', 'parti')]); ry = K.get('rampa_y', .05); q = V[(abs(V[:, 1] - ry) < .25) & (abs(V[:, 0]) < .3)]; zt = q[:, 2].max(); mx = V[(abs(V[:, 1] - ry) < .2)][:, 2].max(); d = np.array([0, ry - piese.Y, max(zt + .10, mx + .02) - piese.Z]); print('plafon', round(zt, 3), round(mx, 3)); ad += [dict(q, v=q['v'] + d) for q in piese.rampa()]
 if NUME.startswith('duster'): ad.append(dict(GRILA, m='negrup'))
 for q in ad: q['m'] = {'negru': 'negrup'}.get(q['m'], q['m'])
 ORD = [k for k in MAT if MAT[k][0][3] == 255 and 'sticla' not in k] + [k for k in MAT if MAT[k][0][3] < 255 or 'sticla' in k]
