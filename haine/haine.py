@@ -62,6 +62,17 @@ NL = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vec
 UV = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', UV); UV = UV.reshape(-1, 2)
 VI = np.empty(nt * 3, int); me.loop_triangles.foreach_get('vertices', VI); LI = np.empty(nt * 3, int); me.loop_triangles.foreach_get('loops', LI); MI = np.empty(nt, int); me.loop_triangles.foreach_get('material_index', MI)
 ramane = np.array([not m or 'pistol' not in m.name.lower() for m in me.materials])[MI]; VI, LI, MI, nt = VI[np.repeat(ramane, 3)], LI[np.repeat(ramane, 3)], MI[ramane], int(ramane.sum())      # fara pistolul de la sold
+if os.environ.get('FARA_SAPCA'):                                  # sapca: materialul ei sau piesele separate din josul texturii capului (ochii si gura raman)
+    u_ = (UV[LI] * (1, -1) + (0, 1)).reshape(-1, 3, 2); cap_ = np.array([bool(m) and 'head' in m.name.lower() for m in me.materials])[MI]; P_ = np.arange(nvo); T_ = VI.reshape(-1, 3)
+    _, lip = np.unique(np.round(V, 5), axis=0, return_inverse=True); T_ = lip.ravel()[T_]
+    while True:
+        m_ = np.minimum.reduce(P_[T_], axis=1); Q_ = P_.copy(); [np.minimum.at(Q_, T_[:, j], m_) for j in range(3)]; Q_ = Q_[Q_]
+        if (Q_ == P_).all(): break
+        P_ = Q_
+    gr_ = P_[T_[:, 0]]; jos_ = np.array([bool(m) and 'hat' in m.name.lower() for m in me.materials])[MI]
+    for g_ in np.unique(gr_[cap_]):
+        k_ = (gr_ == g_) & cap_; a_, c_ = u_[k_].reshape(-1, 2).min(0), u_[k_].reshape(-1, 2).max(0); scos = a_[1] > .57 and a_[0] > .10 and not (c_[0] < .36 and a_[1] > .84) and not (c_[0] < .2 and a_[1] > .7); jos_ |= k_ & scos; print('  piesa cap', int(k_.sum()), a_.round(2), c_.round(2), 'scos' if scos else '')
+    VI, LI, MI, nt = VI[np.repeat(~jos_, 3)], LI[np.repeat(~jos_, 3)], MI[~jos_], int((~jos_).sum())
 GR = [harta(g.name.replace('Bip01 ', '')) for g in ob.vertex_groups]; VN = np.zeros((nvo, 3)); NM = np.zeros((nvo, 3, 3)); PO = np.zeros((nvo, 32))
 for v in me.vertices:
     G = [(e.group, e.weight) for e in v.groups if e.weight > 1e-4] or [(next(i for i, g in enumerate(ob.vertex_groups) if g.name.endswith('Pelvis')), 1.)]; t = sum(w for _, w in G)
