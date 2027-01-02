@@ -19,4 +19,5 @@ ADMIN = {171: ("trening", "Male_Adult_10"), 172: ("fhanorac", "Female_Adult_12")
 INCEPUT = {18: (None, "Delivery_Male_01"), 45: (None, "Wood_Male_01"), 97: ("stricou", "Male_Adult_16"), 154: ("shanorac", "Male_Adult_20"),
            138: ("scamasa", "Female_Adult_01"), 139: ("sbluza", "Female_Adult_17"), 140: (None, "Sports_Female_02"), 251: ("sfhanorac", "Female_Adult_12")}
 # Uniformele de politie (gUniforme de pe server), facute cu politie() din admin.html
-POLITIE = {280: ("patrula", "Police_Male_01"), 286: ("vesta", "Police_Male_07"), 285: ("interventie", "Police_Male_04"), 11: ("femeie", "Security_Female_01")}
+POLITIE = {281: ("camasa", "Pilot_Male_03"), 280: ("polo", "Pilot_Male_03"), 285: ("interventie", "Police_Male_04"), 282: ("geaca", "Police_Male_01"), 284: ("rutiera", "Police_Male_01"),
+           190: ("camasaf", "Pilot_Female_02"), 191: ("polof", "Pilot_Female_02"), 11: ("geacaf", "Security_Female_01"), 194: ("rutieraf", "Security_Female_01")}   # Pilot_*: cu FARA_SAPCA=1

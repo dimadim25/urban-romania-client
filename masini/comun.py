@@ -2,6 +2,7 @@
 import struct, math
 import numpy as np
 VER = 0x1803FFFF
+AMBIENT = .85                                                     # cat prind masinile din lumina de umbra; cu .45 pareau murdare sub poduri
 def ch(i, d): return struct.pack('<III', i, len(d), VER) + d
 def st(t): b = t.encode() + b'\0'; return ch(2, b + b'\0' * (-len(b) % 4))
 def tex(n): return ch(6, ch(1, struct.pack('<I', 0x11106)) + st(n) + st('') + ch(3, b''))
@@ -10,7 +11,7 @@ def material(c, t, env, spec):
     if env: e += ch(0x120, struct.pack('<IIffI', 2, 2, 1.0, 0, 1) + tex('xvehicleenv128') + struct.pack('<I', 0))
     e += ch(0x253F2FC, struct.pack('<5fI', 1, 1, 1, 1, env, 0))
     if spec: e += ch(0x253F2F6, struct.pack('<f', spec) + b'vehiclespecdot64'.ljust(24, b'\0'))
-    return ch(7, ch(1, struct.pack('<I4BIIfff', 0, *c, 0, 1 if t else 0, .45, 1.0, 1.0)) + (tex(t) if t else b'') + ch(3, e))
+    return ch(7, ch(1, struct.pack('<I4BIIfff', 0, *c, 0, 1 if t else 0, AMBIENT, 1.0, 1.0)) + (tex(t) if t else b'') + ch(3, e))
 class Model:
     """MAT: nume -> (culoare rgba, textura sau None, oglindire, luciu); materialele cu transparenta trebuie sa fie ultimele"""
     def __init__(s, nume, MAT): s.nume, s.MAT, s.FR, s.AT, s.GE, s.fete = nume, MAT, [], [], [], {}

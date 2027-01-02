@@ -35,7 +35,13 @@ def garaj():                                                        # local: mas
     for y in (-10, -5, 0, 5, 10): cut(-3.15, -2.95, y - .1, y + .1, 0, 4.0, 'metal'); patrat([(-3.2, y - .07, .03), (3.1, y - .07, .03), (3.1, y + .07, .03), (-3.2, y + .07, .03)], [(0, 0), (.1, 0), (.1, .1), (0, .1)], 'lumina', 4)
     for i, y in enumerate((-7.5, -2.5, 2.5, 7.5)): spre_vest(f'p{4 - i}', 3.13, y - 1.15, y + 1.15, 1.7, 3.5); cut(-1.6, 1.8, y - .12, y + .12, 3.94, 4.0, 'lumina', f='zxXyY')
     cut(-3.02, 3.12, L - .24, L, -.1, 1.1, 'placajb'); cut(-3.02, 3.12, -L, -L + .24, -.1, 1.1, 'placajb')
-MODELE = [('fencehaiti', 'fencehaiti', ls, np.array((1557., -1675.6, 19.6)), 90, 12.8), ('carrier_lift1_sfse', 'carrierxr', sf, np.array((-1605.5, 706.5, 21.0)), 0, 14.1), ('carrier_lift2_sfse', 'carrierxr', garaj, np.array((0, 0, -2.)), 0, 12.)]
+def cabina():                                                       # local: mijlocul cabinei, pamantul la 0; acopera vechea ghereta de 1,5 m
+    a, b = 1.20, 1.18; cut(-a, a, -b, b, -.15, .12, 'metal'); cut(-a + .04, a - .04, -b + .04, b - .04, .12, 1.12, 'placajb'); cut(-a + .06, a - .06, -b + .06, b - .06, 1.12, 2.55, 'sticla', 1.3, 'xXyY'); cut(-a, a, -b, b, 2.55, 2.95, 'bleumarin'); cut(-a - .22, a + .22, -b - .22, b + .22, 2.95, 3.08, 'placaj'); cut(-a - .24, a + .24, -b - .24, b + .24, 2.90, 2.95, 'lumina')
+    for sx in (-1, 1):
+        for sy in (-1, 1): cut(sx * a - .05, sx * a + .05, sy * b - .05, sy * b + .05, .1, 2.6, 'metal')
+    semn('politia', [(-a - .03, .80, 2.53), (-a - .03, -.80, 2.53), (-a - .03, -.80, 2.97), (-a - .03, .80, 2.97)]); semn('politia', [(a + .03, -.80, 2.53), (a + .03, .80, 2.53), (a + .03, .80, 2.97), (a + .03, -.80, 2.97)])
+    semn('112', [(-a - .0, .42, .22), (-a - .0, -.02, .22), (-a - .0, -.02, 1.08), (-a - .0, .42, 1.08)]); cut(-.17, .17, 1.25, 1.60, -.1, 1.02, 'negru'); cut(-.18, .18, 1.24, 1.61, 1.02, 1.07, 'lumina')
+MODELE = [('fencehaiti', 'fencehaiti', ls, np.array((1557., -1675.6, 19.6)), 90, 12.8), ('carrier_lift1_sfse', 'carrierxr', sf, np.array((-1605.5, 706.5, 21.0)), 0, 14.1), ('carrier_lift2_sfse', 'carrierxr', garaj, np.array((0, 0, -2.)), 0, 12.), ('carrier_door_sfse', 'carrierxr', cabina, np.array((0, 0, -9.)), 0, 12.6)]
 VED = {}
 for nume, txd, fa, ORIG, rz, raza in MODELE:
     Q.clear(); fa(); V = np.array([c for q in Q for c in q[0]]); UV = np.array([c for q in Q for c in q[1]]); MI = np.array([MN.index(q[2]) for q in Q]); F = np.arange(len(V)).reshape(-1, 4); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9
@@ -66,4 +72,5 @@ if POZE:
         for k, (a, b) in enumerate(cams): co.location = a; co.rotation_euler = (Vector(b) - Vector(a)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{OUT}/x_{nume}{k}.png'; bpy.ops.render.render(write_still=True)
     if DOAR in ('', 'ls'): scena('ls', [('fencehaiti', (0, 0, 0), 0)], [(1500, -1720, 5, 1600, -1630, 60)], [((1533, -1668, 15.5), (1554, -1676, 18.5))])
     if DOAR in ('', 'sf'): scena('sf', [('carrier_lift1_sfse', (0, 0, 0), 0)], [(-1660, 690, 5, -1550, 770, 60)], [((-1597, 737, 13.5), (-1606.5, 712, 17.6))])
+    if DOAR in ('', 'cabina'): scena('cabina_ls', [('carrier_door_sfse', (1544.23, -1631.97, 12.42), 0)], [(1510, -1670, 5, 1625, -1585, 60)], [((1534.5, -1622.5, 15.0), (1545.5, -1630.5, 13.6))])
     if DOAR in ('', 'garaj_ls'): scena('garaj_ls', [('carrier_lift2_sfse', (1601.5, -1614.5, 12.46), 0)], [(1560, -1660, 5, 1625, -1585, 60)], [((1585, -1626, 15.2), (1602, -1614, 14))])
