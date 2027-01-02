@@ -5,6 +5,7 @@ const noua = (w, h) => { const c = document.createElement('canvas'); c.width = w
 let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
 const zgomot = (x, w, h, n, a) => { const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const k = (r() - .5) * n; d.data[i] += k; d.data[i + 1] += k; d.data[i + 2] += k; } x.putImageData(d, 0, 0); };
 const scrie = (x, t, a, b, px, gr, cul, sp = 0) => { x.font = `${gr} ${px}px U`; x.letterSpacing = sp + 'px'; x.fillStyle = cul; x.fillText(t, a, b); };
+const steag2 = (x, a, b, w, h) => ['#0a3fb5', GALBEN, '#ce1126'].forEach((q, i) => { x.fillStyle = q; x.fillRect(a + i * w / 3, b, w / 3 + 1, h); }), steagV = steag2;
 async function fa() {
   await document.fonts.load('900 40px U'); await document.fonts.load('500 40px U'); const l = new Image(); l.src = 'data:image/svg+xml;base64,' + btoa(document.querySelector('#logo').innerHTML); await l.decode();
   // peretele: sus alb, jos gri deschis, banda bleumarin cu fir galben; 1 textura = 2 m x 3.2 m
@@ -35,6 +36,19 @@ async function fa() {
     x.fillStyle = '#e9ecef'; x.fillRect(712, 828, 140, 196); for (let i = 0; i <= 10; i++) { x.fillStyle = '#222'; x.fillRect(712, 838 + i * 18, i % 2 ? 140 : 140, i % 2 ? 2 : 4); if (!(i % 2)) scrie(x, String(200 - i * 10), 732, 829 + i * 18, 14, 900, '#222'); }
     x.fillStyle = '#8a6238'; x.fillRect(852, 828, 172, 196); x.fillStyle = '#c69a63'; x.fillRect(860, 836, 156, 180); for (const [a, b, w, h, q] of [[870, 848, 44, 60, '#fff'], [924, 842, 50, 40, '#fdf3c4'], [930, 894, 60, 76, '#fff'], [872, 922, 46, 50, '#d7e8ff'], [982, 850, 26, 36, '#fff'], [880, 980, 70, 26, '#ffd9d9']]) { x.fillStyle = q; x.fillRect(a, b, w, h); x.fillStyle = '#9aa1ab'; for (let i = 8; i < h - 4; i += 7) x.fillRect(a + 4, b + i, w - 8, 2); }
     x.fillStyle = '#dfe3e8'; x.fillRect(0, 892, 512, 132); scrie(x, 'SECȚIA DE POLIȚIE', 256, 938, 46, 900, NAVY, 2); scrie(x, 'URBAN ROMÂNIA', 256, 986, 32, 700, '#b3131f', 6); T.panouri = c; }
+  // ---- exteriorul
+  { const [c, x] = noua(256, 256); x.fillStyle = '#d7dce2'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c9cfd7'; x.fillRect(128, 0, 128, 128); x.fillRect(0, 128, 128, 128); zgomot(x, 256, 256, 6); x.fillStyle = '#8d97a4'; for (const q of [0, 128]) { x.fillRect(q, 0, 2, 256); x.fillRect(0, q, 256, 2); } T.placaj = c; }
+  { const [c, x] = noua(256, 256); x.fillStyle = '#16305d'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#132a53'; x.fillRect(128, 0, 128, 256); zgomot(x, 256, 256, 6); x.fillStyle = '#0a1a36'; for (const q of [0, 128]) { x.fillRect(q, 0, 3, 256); x.fillRect(0, q, 256, 3); } T.placajb = c; }
+  { const [c, x] = noua(256, 256), g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#31506f'); g.addColorStop(.45, '#7fa3bf'); g.addColorStop(.55, '#5b809e'); g.addColorStop(1, '#223c57'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.fillStyle = '#10192a'; for (const q of [0, 124, 250]) { x.fillRect(q, 0, 6, 256); x.fillRect(0, q, 256, 6); } T.sticla = c; }
+  { const [c, x] = noua(1024, 1024); x.fillStyle = '#12284f'; x.fillRect(0, 0, 1024, 1024); x.drawImage(l, 24, 20, 150, 150); scrie(x, 'POLIȚIA ROMÂNĂ', 590, 72, 92, 900, '#fff', 4); scrie(x, 'SIGURANȚĂ ȘI ÎNCREDERE', 590, 142, 40, 500, GALBEN, 9); steag2(x, 200, 178, 790, 12);
+    x.drawImage(l, 24, 216, 120, 120); scrie(x, 'GARAJ POLIȚIA', 560, 280, 96, 900, '#fff', 6); steag2(x, 180, 344, 760, 10);                                             // 200..360
+    for (let i = 0; i < 4; i++) { const a = i * 256; x.fillStyle = '#12284f'; x.fillRect(a, 360, 256, 200); scrie(x, 'P' + (i + 1), a + 128, 452, 130, 900, '#fff'); scrie(x, 'NUMAI POLIȚIA', a + 128, 532, 22, 700, GALBEN, 2); }
+    // banner vertical 192 x 464
+    x.fillStyle = '#0d1d3b'; x.fillRect(0, 560, 192, 464); steagV(x, 0, 560, 192, 120); x.drawImage(l, 41, 694, 110, 110); x.save(); x.translate(100, 912); x.rotate(-Math.PI / 2); scrie(x, 'POLIȚIA', 0, 0, 52, 900, '#fff', 4); x.restore();
+    // usile: 2 canaturi de sticla 320 x 320, apoi totem 160 x 464 si 112
+    for (let i = 0; i < 2; i++) { const a = 200 + i * 160, g = x.createLinearGradient(a, 560, a + 160, 880); g.addColorStop(0, '#2c4863'); g.addColorStop(.5, '#6f93ae'); g.addColorStop(1, '#1f3750'); x.fillStyle = '#10192a'; x.fillRect(a, 560, 160, 320); x.fillStyle = g; x.fillRect(a + 9, 569, 142, 302); x.fillStyle = '#dfe5ee'; x.fillRect(a + (i ? 14 : 138), 690, 7, 70); scrie(x, 'POLIȚIA', a + 80, 640, 24, 900, '#fff', 1); }
+    x.fillStyle = '#b3131f'; x.fillRect(530, 560, 200, 464); scrie(x, '112', 630, 660, 96, 900, '#fff'); scrie(x, 'APEL DE', 630, 740, 30, 700, '#fff', 2); scrie(x, 'URGENȚĂ', 630, 776, 30, 700, '#fff', 2); x.drawImage(l, 560, 830, 140, 140);
+    x.fillStyle = '#f4f6f8'; x.fillRect(740, 560, 284, 160); scrie(x, 'POLIȚIA', 882, 640, 62, 900, '#12284f', 3); T.semne = c; }
   const R = {}; for (const k in T) R[k] = T[k].toDataURL('image/png'); return R;
 }
 </script>
