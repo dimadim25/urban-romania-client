@@ -2,6 +2,13 @@ Personajele noi din launcherul Urban Romania (hainele din magazine)
 Sursa: Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox
 Schimbari facute de Urban Romania: schelet si proportii pentru GTA San Andreas, texturi micsorate.
 
+Ghiozdane, CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/); schimbari facute de Urban Romania: asezate pe spatele personajelor, bretele refacute, texturi micsorate, culori:
+- gun_para: "Grey backpack" (https://sketchfab.com/3d-models/grey-backpack-e00d974c4e994e76a8f69e7e3fdf0a30) de kj3987 (https://sketchfab.com/kj3987)
+- para_pack: "Backpack low-poly" (https://sketchfab.com/3d-models/backpack-low-poly-d7225bdd1d6c42d992485d72438cab28) de dimaponomar2019 (https://sketchfab.com/dimaponomar2019)
+- briefcase: "Large Camping BackPack (Free/GameReady)" (https://sketchfab.com/3d-models/large-camping-backpack-freegameready-a7086b50dae84706b81bb3ce14ad9094) de Sebastian Webster (https://sketchfab.com/Sebastian.Hamish.Webster)
+
+Licenta personajelor Microsoft Rocketbox:
+
 MIT License
 
 Copyright (c) 2020 Microsoft
