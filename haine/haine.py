@@ -95,7 +95,7 @@ TGA = {os.path.basename(f).lower(): f for f in glob.glob(SRC + '/*_color*.tga')}
 for i, m in enumerate(me.materials):
     if not (MI == i).any(): ordine.append(None); continue
     k = m.name.lower().split('.')[0]; f = TGA.get(k + '_color.tga') or next((TGA[t] for t in TGA if k.split('_', 1)[-1] in t), None); assert f, ('fara textura', m.name, list(TGA))
-    al = 'opacity' in k; f = SRC + '/corp.png' if 'body' in k and os.path.exists(SRC + '/corp.png') else f; a = poza(bpy.data.images.load(f), 1024 if 'body' in k else 512); al = al and a.shape[2] == 4; ordine.append((al, i, f'{NUME}_{len(TX)}'[:31], a)); TX.append(1)
+    al = 'opacity' in k; f = SRC + '/corp.png' if 'body' in k and os.path.exists(SRC + '/corp.png') else f; alt = f'{SRC}/alt_{k.split("_", 1)[-1]}.png'; f = alt if os.path.exists(alt) else f; a = poza(bpy.data.images.load(f), 1024 if 'body' in k else 512); al = al and a.shape[2] == 4; ordine.append((al, i, f'{NUME}_{len(TX)}'[:31], a)); TX.append(1)
 mats = sorted((x for x in ordine if x), key=lambda x: (x[0], x[1])); NM_ = {x[1]: j for j, x in enumerate(mats)}
 tx = [comun.textura(x[2], x[3], x[0]) for x in mats]; comun.scrie_txd(f'{OUT}/{NUME}.txd', tx)
 # ---- varfuri unice

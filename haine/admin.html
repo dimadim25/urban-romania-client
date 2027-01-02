@@ -39,4 +39,21 @@ async function sport(cine, sursa) {
   ({ trening: () => { spate(512, 285, 1); sigla(590, 600, 56); }, hanorac: () => { spate(512, 170, .84); sigla(592, 505, 56); }, bluza: () => { spate(512, 140, .9); sigla(592, 620, 56); }, fhanorac: () => { spate(512, 185, .95); sigla(583, 615, 58); }, fsala: () => { spate(512, 130, .85); spate(512, 655, .62, 0); } })[cine]?.();
   return c.toDataURL('image/png');
 }
+
+// Uniformele de politie: fara insemnele originale, cu POLITIA si tricolor. cine: patrula, cap (sapca patrulei), vesta, interventie, femeie, sapca (a femeii)
+async function politie(cine, sursa) {
+  await document.fonts.load('900 40px U'); const x = c.getContext('2d'), im = new Image(); im.src = sursa; await im.decode(); x.drawImage(im, 0, 0);
+  const petic = (a, b, w, h, u, v) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const y = t.getContext('2d'); y.drawImage(c, u, v, w, h, 0, 0, w, h); y.globalCompositeOperation = 'destination-in'; y.filter = 'blur(3px)'; y.fillRect(4, 4, w - 8, h - 8); x.drawImage(t, a, b); x.drawImage(t, a, b); };
+  const scris = (cx, cy, px, rot = 0, tric = false) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${px}px U`; x.letterSpacing = px * .07 + 'px'; x.fillStyle = '#f4f6f8'; x.fillText('POLIȚIA', 0, 0); if (tric) { const w = px * 1.25; ['#0a3fb5', '#fcd116', '#ce1126'].forEach((q, i) => { x.fillStyle = q; x.fillRect((i - 1.5) * w, px * .68, w, px * .13); }); } x.restore(); };
+  const eticheta = (cx, cy, px, rot) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = '#10192e'; x.strokeStyle = '#dfe5ee'; x.lineWidth = px * .08; x.beginPath(); x.roundRect(-px * 2.6, -px * .75, px * 5.2, px * 1.5, px * .2); x.fill(); x.stroke(); x.restore(); scris(cx, cy + px * .05, px, rot); };
+  const steag = (a, b, w, h) => { ['#0a3fb5', '#fcd116', '#ce1126'].forEach((q, i) => { x.fillStyle = q; x.fillRect(a + i * w / 3, b, w / 3 + 1, h); }); x.strokeStyle = '#10192e'; x.lineWidth = 2; x.strokeRect(a, b, w, h); };
+  const bleumarin = () => { const D = x.getImageData(0, 0, 1024, 1024), d = D.data; for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (b > r * 1.18 && b >= g && b < 190) { const v = b; d[i] = v * .30; d[i + 1] = v * .37; d[i + 2] = v * .60; } } x.putImageData(D, 0, 0); };
+  ({ patrula() { petic(112, 508, 78, 56, 112, 590); petic(834, 502, 78, 78, 834, 600); bleumarin(); scris(512, 232, 50, Math.PI, true); steag(124, 520, 54, 34); steag(846, 522, 54, 34); eticheta(572, 484, 15, 0); },
+     cap() { bleumarin(); },
+     vesta() { petic(452, 264, 130, 70, 452, 190); petic(522, 574, 72, 40, 522, 620); scris(512, 285, 44, Math.PI, true); eticheta(557, 590, 12, 0); },
+     interventie() { for (const q of [[126, 466, 48, 24, 126, 510], [856, 462, 50, 24, 856, 506], [392, 510, 78, 30, 392, 596], [570, 572, 48, 52, 570, 640]]) petic(...q); scris(512, 318, 52, Math.PI, true); eticheta(433, 524, 15, -.07); steag(128, 470, 44, 27); steag(858, 466, 44, 27); },
+     femeie() { petic(436, 232, 150, 46, 436, 176); petic(386, 478, 60, 32, 388, 540); scris(511, 205, 44, Math.PI, true); eticheta(413, 494, 13, .13); steag(582, 482, 36, 23); },
+     sapca() { petic(535, 766, 160, 90, 535, 660); scris(614, 812, 27); } })[cine]();
+  return c.toDataURL('image/png');
+}
 </script>
