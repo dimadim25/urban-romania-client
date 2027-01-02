@@ -15,6 +15,7 @@ CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/):
 - Berlina sport, sultan: "low-poly Skoda Octavia RS 2020" (https://sketchfab.com/3d-models/low-poly-skoda-octavia-rs-2020-d567807ce57e415ba9a1ffdf07e0cf5b) de D_U (https://sketchfab.com/DU1701)
 - Break, peren: "Audi A4 B5.5 Avant" (https://sketchfab.com/3d-models/audi-a4-b55-avant-2f6aea1435bd4ad093146c019c8e0fb6) de Tomaso (https://sketchfab.com/Tomasoo)
 - Duba, pony: "Mercedes Vito Utility Car" (https://sketchfab.com/3d-models/mercedes-vito-utility-car-fe704a2aa87a4921990d4973a6eef36d) de solid3DDD (https://sketchfab.com/solid3ddd)
+- Girofarul masinilor de politie: "Police Lightbar" (https://sketchfab.com/3d-models/police-lightbar-890e5269505e42c982d89ea3dc22b990) de Smoke_Gernade (https://sketchfab.com/Smoke_Gernade), CC-BY-4.0. Modificat: redus, sticla albastra.
 - BMW de politie, copcarsf: "2023 320i xdrive Politia Romana" (https://sketchfab.com/3d-models/2023-320i-xdrive-politia-romana-e08a2a022380471aa2c59f9eb63f2012) de solid3DDD (https://sketchfab.com/solid3ddd), CC-BY-4.0. Modificat: redus, girofar albastru, placute.
 - Duba de politie, burrito: "Mercedes Vito Utility Car" (https://sketchfab.com/3d-models/mercedes-vito-utility-car-fe704a2aa87a4921990d4973a6eef36d) de solid3DDD (https://sketchfab.com/solid3ddd), CC-BY-4.0. Modificat: redus, colantare de politie si rampa.
 - Ambulanta, ambulan: "Mercedes Vito Ambulanta" (https://sketchfab.com/3d-models/mercedes-vito-ambulanta-c72f3a8962d847949e607e12fb18600f) de solid3DDD (https://sketchfab.com/solid3ddd)

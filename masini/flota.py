@@ -249,7 +249,7 @@ a, c = cutia(sab); cc = (a + c) / 2; kr = K['raza'] / ((c[2] - a[2]) / 2); ZJ = 
 print('scara', round(s, 3), 'axe', np.round(axe, 3).tolist(), 'roata x', round(kr, 3))
 G = lambda v: np.asarray(v, float) + (0, 0, ZJ + K['raza'] - zr)    # corpul urca atat cat creste roata
 MAT = {k: v for k, v in dict(K['mat'].values()).items()}; MAT.update(K.get('mat2', {}))
-MAT.update(albastru=((20, 50, 235, 255), None, .25, .6), gri=((190, 195, 200, 255), None, .2, .5), negrup=NEGRU, placa=((255, 255, 255, 255), 'urban_placa', 0, .1), numar=((255, 255, 255, 255), 'carplate', 0, 0))
+MAT.update(albastru=((40, 95, 255, 255), None, .25, .6), girosticla=((30, 80, 245, 135), None, .35, .7), gri=((190, 195, 200, 255), None, .2, .5), negrup=NEGRU, placa=((255, 255, 255, 255), 'urban_placa', 0, .1), numar=((255, 255, 255, 255), 'carplate', 0, 0))
 corp = [b for b in B if id(b) not in rid]; parti = {}
 if K.get('parti'):
     for k, o in K['parti'].items(): parti[k] = [b for b in corp if b['o'] in o.split()]

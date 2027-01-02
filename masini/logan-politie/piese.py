@@ -1,5 +1,5 @@
 """Adaugirile noastre: rampa de lumini si placutele. Foloseste piese.pkl; se importa din randare si din export."""
-import numpy as np, math
+import numpy as np, math, os
 def cutie(x0, x1, y0, y1, z0, z1): 
     v = np.array([(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], float); f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]; return plat(v, f)
 def plat(v, f, uv=None):
@@ -16,6 +16,11 @@ def profil(x0, x1, P):
 Z = 1.575; Y = -.10                                               # plafonul masinii are 1.558 in varf
 FORMA = [(Y - .14, Z), (Y - .13, Z + .05), (Y - .085, Z + .078), (Y + .085, Z + .078), (Y + .13, Z + .05), (Y + .14, Z)]
 def rampa():
+    """girofarul cu LED-uri din girofar.npz; soclul sta la Z - .015"""
+    D = np.load(os.path.dirname(os.path.abspath(__file__)) + '/../girofar.npz'); r = []
+    for m in ('negru', 'gri', 'albastru', 'girosticla'): v = D[m + '_v'].astype(float) + (0, Y, Z - .075); r.append(dict(v=v, n=D[m + '_n'].astype(float), uv=np.zeros((len(v), 2)), f=np.arange(len(v)).reshape(-1, 3), m=m))
+    return r
+def rampa_simpla():
     r = []
     for x0, x1, m in ((-.60, -.13, 'albastru'), (.13, .60, 'albastru'), (-.128, .128, 'gri')): r.append(dict(profil(x0, x1, FORMA), m=m))
     r.append(dict(cutie(-.605, .605, Y - .145, Y + .145, Z - .018, Z), m='negru'))

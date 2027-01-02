@@ -10,9 +10,9 @@ def st(t): b = t.encode() + b'\0'; return ch(2, b + b'\0' * (-len(b) % 4))
 def tex(n): return ch(6, ch(1, struct.pack('<I', 0x11106)) + st(n) + st('') + ch(3, b''))
 #        culoare              textura       oglindire  luciu
 MAT = {'ext': ((255, 255, 255, 255), 'logan_ext', .16, .45), 'int': ((255, 255, 255, 255), 'logan_int', 0, .05), 'sticla': ((255, 255, 255, 255), 'logan_sticla', .35, .6),
-       'albastru': ((20, 50, 235, 255), None, .25, .6), 'gri': ((190, 195, 200, 255), None, .2, .5), 'negru': ((22, 22, 24, 255), None, 0, .15), 'placa': ((255, 255, 255, 255), 'logan_placa', 0, .1),
+       'albastru': ((40, 95, 255, 255), None, .25, .6), 'girosticla': ((30, 80, 245, 135), None, .35, .7), 'gri': ((190, 195, 200, 255), None, .2, .5), 'negru': ((22, 22, 24, 255), None, 0, .15), 'placa': ((255, 255, 255, 255), 'logan_placa', 0, .1),
        'numar': ((255, 255, 255, 255), 'carplate', 0, 0), 'vlo': ((255, 255, 255, 255), 'logan_ext', 0, 0)}
-ORD = ['ext', 'vlo', 'int', 'negru', 'gri', 'albastru', 'placa', 'numar', 'sticla']
+ORD = ['ext', 'vlo', 'int', 'negru', 'gri', 'albastru', 'placa', 'numar', 'sticla', 'girosticla']
 def material(k):
     c, t, env, spec = MAT[k]; e = b''
     if env: e += ch(0x120, struct.pack('<IIffI', 2, 2, 1.0, 0, 1) + tex('xvehicleenv128') + struct.pack('<I', 0))
@@ -67,7 +67,7 @@ gl = [q for k in P for q in P[k] if q['m'] == 'sticla']
 v, u, f = np.vstack(v), np.vstack(u), np.vstack(f); me = bpy.data.meshes.new('v'); me.from_pydata(v.tolist(), [], f.tolist()); l = me.uv_layers.new(); uu = np.zeros(len(me.loops) * 2); li = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', li); l.data.foreach_set('uv', u[li].ravel())
 o = bpy.data.objects.new('v', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = .17; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles()
 vv = np.array([x.co for x in e.vertices]); T = [[(e.loops[i].vertex_index, *e.uv_layers[0].data[i].uv) for i in t.loops] for t in e.loop_triangles]; q = dict(v=np.array([vv[i] for t in T for i, _, _ in t]), n=np.array([e.vertices[i].normal for t in T for i, _, _ in t]), uv=np.array([(a, b) for t in T for _, a, b in t]), f=np.arange(len(T) * 3).reshape(-1, 3), m='vlo')
-gv = [dict(q2, v=G(q2['v']), m='negru') for q2 in gl]; rb = [dict(q2, v=G(q2['v'])) for q2 in piese.rampa()[:3]]
+gv = [dict(q2, v=G(q2['v']), m='negru') for q2 in gl]; rb = [dict(q2, v=G(q2['v'])) for q2 in piese.rampa_simpla()[:3]]
 d = uneste([q] + gv + rb, brut=True); pune(cadru('chassis_vlo', ch0), d); print('vlo', len(d[3]))
 
 # ---- coliziune COL3
