@@ -12,3 +12,5 @@ HAINE = {
  187: ('bm02', 'DIDIER', 7000, 'Costum bleumarin'), 147: ('bm03', 'DIDIER', 8000, 'Costum negru, cravata verde'), 17: ('bm05', 'DIDIER', 9000, 'Costum in carouri'), 228: ('bm01', 'DIDIER', 10000, 'Costum negru, cravata rosie'),
  76: ('bf03', 'DIDIER', 7000, 'Costum bej cu fusta'), 9: ('bf02', 'DIDIER', 7500, 'Costum visiniu'), 150: ('bf04', 'DIDIER', 8500, 'Costum negru cu dungi'), 141: ('bf01', 'DIDIER', 9500, 'Costum negru, camasa alba'),
 }
+# Numai pentru /aduty, nu in magazine (admin.html, admin.js): skin -> (varianta, personaj)
+ADMIN = {164: ("trening", "Male_Adult_10"), 172: ("fhanorac", "Female_Adult_12")}

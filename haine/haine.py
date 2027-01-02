@@ -61,6 +61,7 @@ V = np.empty(nvo * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) @ 
 NL = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', NL); NL = NL.reshape(-1, 3) @ (MW[:3, :3] / np.linalg.norm(MW[:3, :3], axis=0)).T
 UV = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', UV); UV = UV.reshape(-1, 2)
 VI = np.empty(nt * 3, int); me.loop_triangles.foreach_get('vertices', VI); LI = np.empty(nt * 3, int); me.loop_triangles.foreach_get('loops', LI); MI = np.empty(nt, int); me.loop_triangles.foreach_get('material_index', MI)
+ramane = np.array([not m or 'pistol' not in m.name.lower() for m in me.materials])[MI]; VI, LI, MI, nt = VI[np.repeat(ramane, 3)], LI[np.repeat(ramane, 3)], MI[ramane], int(ramane.sum())      # fara pistolul de la sold
 GR = [harta(g.name.replace('Bip01 ', '')) for g in ob.vertex_groups]; VN = np.zeros((nvo, 3)); NM = np.zeros((nvo, 3, 3)); PO = np.zeros((nvo, 32))
 for v in me.vertices:
     G = [(e.group, e.weight) for e in v.groups if e.weight > 1e-4] or [(next(i for i, g in enumerate(ob.vertex_groups) if g.name.endswith('Pelvis')), 1.)]; t = sum(w for _, w in G)
@@ -94,7 +95,7 @@ TGA = {os.path.basename(f).lower(): f for f in glob.glob(SRC + '/*_color*.tga')}
 for i, m in enumerate(me.materials):
     if not (MI == i).any(): ordine.append(None); continue
     k = m.name.lower().split('.')[0]; f = TGA.get(k + '_color.tga') or next((TGA[t] for t in TGA if k.split('_', 1)[-1] in t), None); assert f, ('fara textura', m.name, list(TGA))
-    al = 'opacity' in k; a = poza(bpy.data.images.load(f), 512 if al or 'head' in k else 1024); al = al and a.shape[2] == 4; ordine.append((al, i, f'{NUME}_{len(TX)}'[:31], a)); TX.append(1)
+    al = 'opacity' in k; f = SRC + '/corp.png' if 'body' in k and os.path.exists(SRC + '/corp.png') else f; a = poza(bpy.data.images.load(f), 1024 if 'body' in k else 512); al = al and a.shape[2] == 4; ordine.append((al, i, f'{NUME}_{len(TX)}'[:31], a)); TX.append(1)
 mats = sorted((x for x in ordine if x), key=lambda x: (x[0], x[1])); NM_ = {x[1]: j for j, x in enumerate(mats)}
 tx = [comun.textura(x[2], x[3], x[0]) for x in mats]; comun.scrie_txd(f'{OUT}/{NUME}.txd', tx)
 # ---- varfuri unice
